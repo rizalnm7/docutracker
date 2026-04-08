@@ -279,12 +279,13 @@ tbody td { padding: 11px 16px; font-size: 13px; color: var(--text); vertical-ali
   white-space: nowrap;
 }
 .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.7; }
-.badge-draft    { background: #F1EFE8; color: #5F5E5A; }
-.badge-review   { background: var(--warning-bg); color: var(--warning); }
-.badge-approved { background: var(--success-bg); color: var(--success); }
-.badge-signed   { background: var(--accent-bg); color: var(--accent); }
-.badge-done     { background: #F0FDF4; color: #166534; }
-.badge-rejected { background: var(--danger-bg); color: var(--danger); }
+.badge-submit   { background: #EFF4FF; color: #1d4ed8; }
+.badge-review   { background: var(--warning-bg); color: #b45309; }
+.badge-scan     { background: #F5F3FF; color: #6d28d9; }
+.badge-approval { background: var(--success-bg); color: var(--success); }
+.badge-reject   { background: var(--danger-bg); color: var(--danger); }
+.badge-hold     { background: #FFF7ED; color: #c2410c; }
+.badge-out      { background: #F0FDF4; color: #166534; }
 
 .area-pill {
   display: inline-block;

@@ -5,21 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Document Tracker — DocTracker</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    .stats-bar { grid-template-columns: repeat(8, 1fr); }
+    .stat-card.stat-active { border-color: var(--accent); background: var(--accent-bg); }
+    .stat-card.stat-active .stat-label { color: var(--accent); }
+    .stat-card.stat-active .stat-value { color: var(--accent); }
+    .stat-card { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .stat-card:hover { border-color: var(--border-md); }
+    .stat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .dot-submit   { background: #2563EB; }
+    .dot-review   { background: #d97706; }
+    .dot-scan     { background: #7c3aed; }
+    .dot-approval { background: #16a34a; }
+    .dot-reject   { background: #dc2626; }
+    .dot-hold     { background: #c2410c; }
+    .dot-out      { background: #166534; }
+  </style>
 </head>
 <body>
 
-<!-- ═══════════════════════════════════════════════════════
-     APP SHELL
-═══════════════════════════════════════════════════════ -->
 <div class="app-shell">
 
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="sidebar-header">
-      <div class="sidebar-logo">
-        <div class="sidebar-logo-dot"></div>
-        DocTracker
-      </div>
+      <div class="sidebar-logo"><div class="sidebar-logo-dot"></div>DocTracker</div>
       <div class="sidebar-user">
         <div class="avatar" id="user-avatar">—</div>
         <div class="sidebar-user-info">
@@ -28,48 +38,33 @@
         </div>
       </div>
     </div>
-
     <nav class="sidebar-nav">
       <div class="nav-section-label">Menu utama</div>
       <a class="nav-item active" href="documents.html">
-        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M4 2h6l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M10 2v3h3"/>
-        </svg>
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z"/><path d="M10 2v3h3"/></svg>
         Document tracker
       </a>
       <a class="nav-item" href="equipment.html">
-        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <rect x="2" y="4" width="12" height="8" rx="1"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/>
-        </svg>
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="8" rx="1"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/></svg>
         Sewa alat
       </a>
       <a class="nav-item" href="delivery.html">
-        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M2 5h9v7H2z"/><path d="M11 7h2l1 2v2h-3V7z"/><circle cx="5" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/>
-        </svg>
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h9v7H2z"/><path d="M11 7h2l1 2v2h-3V7z"/><circle cx="5" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/></svg>
         Surat jalan
       </a>
-
       <div class="nav-section-label" style="margin-top:12px">Pengaturan</div>
       <a class="nav-item" href="#" onclick="openPeopleModal(); return false;">
-        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <circle cx="8" cy="5" r="2.5"/><path d="M2.5 13.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/>
-        </svg>
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="2.5"/><path d="M2.5 13.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/></svg>
         Kelola kontak
       </a>
       <a class="nav-item" href="#" onclick="openDocTypeModal(); return false;">
-        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M2 2h12v12H2z" rx="1"/><path d="M5 6h6M5 9h4"/>
-        </svg>
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2h12v12H2z" rx="1"/><path d="M5 6h6M5 9h4"/></svg>
         Jenis dokumen
       </a>
     </nav>
-
     <div class="sidebar-footer">
       <button class="btn-logout" onclick="Auth.logout()">
-        <svg style="width:14px;height:14px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6"/>
-        </svg>
+        <svg style="width:14px;height:14px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6"/></svg>
         Keluar
       </button>
     </div>
@@ -91,60 +86,66 @@
         </div>
         <div style="position:relative">
           <button class="btn btn-sm" onclick="toggleExportMenu()">
-            <svg style="width:13px;height:13px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M8 2v9M4 8l4 4 4-4"/><path d="M2 13h12"/>
-            </svg>
+            <svg style="width:13px;height:13px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v9M4 8l4 4 4-4"/><path d="M2 13h12"/></svg>
             Export
           </button>
-          <div id="export-menu" class="hidden" style="position:absolute;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);min-width:140px;z-index:50;overflow:hidden">
+          <div id="export-menu" class="hidden" style="position:absolute;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);min-width:150px;z-index:50;overflow:hidden">
             <button onclick="handleExport('excel')" style="display:block;width:100%;text-align:left;padding:9px 14px;font-size:13px;border:none;background:transparent;color:var(--text);cursor:pointer" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='transparent'">Export ke Excel</button>
             <button onclick="handleExport('pdf')" style="display:block;width:100%;text-align:left;padding:9px 14px;font-size:13px;border:none;background:transparent;color:var(--text);cursor:pointer" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background='transparent'">Export ke PDF</button>
           </div>
         </div>
         <button class="btn btn-primary btn-sm" onclick="openAddDocModal()">
-          <svg style="width:13px;height:13px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M8 3v10M3 8h10"/>
-          </svg>
+          <svg style="width:13px;height:13px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"/></svg>
           Dokumen baru
         </button>
       </div>
     </div>
 
-    <!-- STATS BAR -->
-    <div class="stats-bar">
-      <div class="stat-card">
-        <div class="stat-label">Total dokumen</div>
+    <!-- STATS BAR: Total + 7 status -->
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-card" id="stat-card-all" onclick="setFilter('all')">
+        <div class="stat-label">Total</div>
         <div class="stat-value" id="stat-total">—</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Dalam review</div>
+      <div class="stat-card" id="stat-card-submit" onclick="setFilter('submit')">
+        <div class="stat-label"><span class="stat-dot dot-submit"></span>Submit</div>
+        <div class="stat-value" id="stat-submit">—</div>
+      </div>
+      <div class="stat-card" id="stat-card-review" onclick="setFilter('review')">
+        <div class="stat-label"><span class="stat-dot dot-review"></span>Review</div>
         <div class="stat-value" id="stat-review">—</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Sudah approved</div>
-        <div class="stat-value" id="stat-approved">—</div>
+      <div class="stat-card" id="stat-card-scan" onclick="setFilter('scan')">
+        <div class="stat-label"><span class="stat-dot dot-scan"></span>Scan</div>
+        <div class="stat-value" id="stat-scan">—</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Selesai</div>
-        <div class="stat-value" id="stat-done">—</div>
+      <div class="stat-card" id="stat-card-approval" onclick="setFilter('approval')">
+        <div class="stat-label"><span class="stat-dot dot-approval"></span>Approval</div>
+        <div class="stat-value" id="stat-approval">—</div>
+      </div>
+      <div class="stat-card" id="stat-card-reject" onclick="setFilter('reject')">
+        <div class="stat-label"><span class="stat-dot dot-reject"></span>Reject</div>
+        <div class="stat-value" id="stat-reject">—</div>
+      </div>
+      <div class="stat-card" id="stat-card-hold" onclick="setFilter('hold')">
+        <div class="stat-label"><span class="stat-dot dot-hold"></span>Hold</div>
+        <div class="stat-value" id="stat-hold">—</div>
+      </div>
+      <div class="stat-card" id="stat-card-out" onclick="setFilter('out')">
+        <div class="stat-label"><span class="stat-dot dot-out"></span>Out</div>
+        <div class="stat-value" id="stat-out">—</div>
       </div>
     </div>
 
     <!-- FILTER BAR -->
     <div class="filter-bar">
       <div class="search-wrap">
-        <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-          <circle cx="6.5" cy="6.5" r="4"/><path d="M11 11l3 3"/>
-        </svg>
-        <input class="search-input" type="text" placeholder="Cari dokumen, nomor, area..." id="search-input" oninput="handleSearch(this.value)" />
-      </div>
-      <div class="filter-sep"></div>
-      <div id="filter-chips" style="display:flex;gap:6px;flex-wrap:nowrap">
-        <button class="filter-chip active" onclick="setFilter('all', this)">Semua</button>
+        <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4"/><path d="M11 11l3 3"/></svg>
+        <input class="search-input" type="text" placeholder="Cari dokumen, nomor, area, pemegang..." id="search-input" oninput="handleSearch(this.value)" />
       </div>
     </div>
 
-    <!-- CONTENT AREA -->
+    <!-- CONTENT -->
     <div style="flex:1;display:flex;overflow:hidden">
 
       <!-- LIST VIEW -->
@@ -157,6 +158,8 @@
                 <th>Judul</th>
                 <th>Jenis</th>
                 <th>Area</th>
+                <th>Tgl submit</th>
+                <th>Dibuat oleh</th>
                 <th>Status</th>
                 <th>Pemegang saat ini</th>
                 <th>Diperbarui</th>
@@ -164,7 +167,7 @@
               </tr>
             </thead>
             <tbody id="doc-table-body">
-              <tr><td colspan="8"><div class="page-loading"><span class="loading-spinner"></span> Memuat data...</div></td></tr>
+              <tr><td colspan="10"><div class="page-loading"><span class="loading-spinner"></span> Memuat data...</div></td></tr>
             </tbody>
           </table>
         </div>
@@ -177,7 +180,7 @@
                 <div class="detail-title" id="dp-title"></div>
                 <div class="detail-sub" id="dp-sub"></div>
               </div>
-              <button class="btn-icon" onclick="closeDetail()" title="Tutup">
+              <button class="btn-icon" onclick="closeDetail()">
                 <svg style="width:14px;height:14px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3l10 10M13 3L3 13"/></svg>
               </button>
             </div>
@@ -186,7 +189,8 @@
             <div class="detail-section-title">Info dokumen</div>
             <div class="detail-row"><span class="detail-key">Jenis</span><span class="detail-val" id="dp-type"></span></div>
             <div class="detail-row"><span class="detail-key">Area</span><span class="detail-val" id="dp-area"></span></div>
-            <div class="detail-row"><span class="detail-key">Dibuat oleh</span><span class="detail-val" id="dp-creator"></span></div>
+            <div class="detail-row"><span class="detail-key">Tgl submit</span><span class="detail-val" id="dp-submit-date"></span></div>
+            <div class="detail-row"><span class="detail-key">Dibuat oleh</span><span class="detail-val" id="dp-submitter"></span></div>
 
             <div class="detail-section-title">Pemegang saat ini</div>
             <div class="detail-row"><span class="detail-key">Nama</span><span class="detail-val" id="dp-holder-name"></span></div>
@@ -212,14 +216,11 @@
       <div id="kanban-view" class="hidden" style="flex:1;overflow:hidden">
         <div class="kanban-board" id="kanban-board"></div>
       </div>
-
     </div>
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════════════
-     MODAL: TAMBAH / EDIT DOKUMEN
-═══════════════════════════════════════════════════════ -->
+<!-- ═══ MODAL: TAMBAH / EDIT DOKUMEN ═══ -->
 <div class="modal-overlay" id="modal-doc">
   <div class="modal">
     <div class="modal-header">
@@ -249,17 +250,32 @@
       <div class="form-grid-2">
         <div class="form-group">
           <label class="form-label">Area / lokasi</label>
-          <select class="form-select" id="doc-area">
-            <option value="GP">Grand Pakuwon</option>
-            <option value="PI">Pakuwon Indah</option>
-          </select>
+          <input class="form-input" type="text" id="doc-area" placeholder="Contoh: Area 1, Zona B" />
         </div>
         <div class="form-group">
-          <label class="form-label">Status awal</label>
+          <label class="form-label">Status awal <span style="color:var(--danger)">*</span></label>
           <select class="form-select" id="doc-status">
-            <option value="draft">Draft</option>
+            <option value="submit">Submit</option>
+            <option value="review">Review</option>
+            <option value="scan">Scan</option>
+            <option value="approval">Approval</option>
+            <option value="reject">Reject</option>
+            <option value="hold">Hold</option>
+            <option value="out">Out</option>
           </select>
-        </div>  
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Tanggal submit</label>
+          <input class="form-input" type="date" id="doc-submit-date" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dibuat oleh (orang)</label>
+          <select class="form-select" id="doc-submitted-by">
+            <option value="">— Pilih orang —</option>
+          </select>
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">Pemegang saat ini</label>
@@ -275,11 +291,9 @@
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════════════
-     MODAL: UPDATE STATUS
-═══════════════════════════════════════════════════════ -->
+<!-- ═══ MODAL: UPDATE STATUS ═══ -->
 <div class="modal-overlay" id="modal-status">
-  <div class="modal" style="max-width:420px">
+  <div class="modal" style="max-width:440px">
     <div class="modal-header">
       <span class="modal-title">Update status dokumen</span>
       <button class="btn-icon" onclick="closeModal('modal-status')">
@@ -291,17 +305,30 @@
         <label class="form-label">Status baru <span style="color:var(--danger)">*</span></label>
         <select class="form-select" id="status-new">
           <option value="">Pilih status...</option>
+          <option value="submit">Submit</option>
+          <option value="review">Review</option>
+          <option value="scan">Scan</option>
+          <option value="approval">Approval</option>
+          <option value="reject">Reject</option>
+          <option value="hold">Hold</option>
+          <option value="out">Out</option>
         </select>
-        <div style="display:flex;align-items:center;gap:6px;margin-top:6px">
-          <span style="font-size:11px;color:var(--text-3)">atau tambah status baru:</span>
-          <input class="form-input" type="text" id="status-custom" placeholder="Ketik nama status..." style="flex:1;padding:5px 8px;font-size:12px" />
-        </div>
       </div>
       <div class="form-group">
         <label class="form-label">Pemegang baru</label>
         <select class="form-select" id="status-holder">
           <option value="">— Sama seperti sebelumnya —</option>
         </select>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Tanggal <span style="color:var(--danger)">*</span></label>
+          <input class="form-input" type="date" id="status-date" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Waktu <span style="color:var(--danger)">*</span></label>
+          <input class="form-input" type="time" id="status-time" />
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">Catatan</label>
@@ -315,9 +342,7 @@
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════════════
-     MODAL: KELOLA KONTAK (PEOPLE)
-═══════════════════════════════════════════════════════ -->
+<!-- ═══ MODAL: KELOLA KONTAK ═══ -->
 <div class="modal-overlay" id="modal-people">
   <div class="modal" style="max-width:600px">
     <div class="modal-header">
@@ -327,11 +352,11 @@
       </button>
     </div>
     <div class="modal-body" style="gap:12px">
-      <div style="display:flex;gap:8px">
-        <input class="form-input" type="text" id="person-name" placeholder="Nama *" style="flex:2" />
-        <input class="form-input" type="text" id="person-position" placeholder="Jabatan" style="flex:2" />
-        <input class="form-input" type="text" id="person-division" placeholder="Divisi" style="flex:2" />
-        <input class="form-input" type="text" id="person-phone" placeholder="No. HP" style="flex:2" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input class="form-input" type="text" id="person-name" placeholder="Nama *" style="flex:2;min-width:120px" />
+        <input class="form-input" type="text" id="person-position" placeholder="Jabatan" style="flex:2;min-width:100px" />
+        <input class="form-input" type="text" id="person-division" placeholder="Divisi" style="flex:2;min-width:100px" />
+        <input class="form-input" type="text" id="person-phone" placeholder="No. HP" style="flex:2;min-width:100px" />
         <button class="btn btn-primary btn-sm" onclick="savePerson()" style="flex-shrink:0">Tambah</button>
       </div>
       <div id="people-list" style="border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">
@@ -344,9 +369,7 @@
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════════════
-     MODAL: JENIS DOKUMEN
-═══════════════════════════════════════════════════════ -->
+<!-- ═══ MODAL: JENIS DOKUMEN ═══ -->
 <div class="modal-overlay" id="modal-doctype">
   <div class="modal" style="max-width:460px">
     <div class="modal-header">
@@ -371,12 +394,9 @@
   </div>
 </div>
 
-<!-- TOAST CONTAINER -->
 <div class="toast-container" id="toast-container"></div>
 
-<!-- ═══════════════════════════════════════════════════════
-     SCRIPTS
-═══════════════════════════════════════════════════════ -->
+<!-- SCRIPTS -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -390,22 +410,19 @@
 (async () => {
   const session = await Auth.requireAuth();
   if (!session) return;
-
   const profile = await Auth.getUserProfile();
   if (profile) {
     Documents.currentUser = profile;
-    document.getElementById('user-name').textContent  = profile.full_name || session.user.email;
-    document.getElementById('user-role').textContent  = profile.role || 'user';
+    document.getElementById('user-name').textContent   = profile.full_name || session.user.email;
+    document.getElementById('user-role').textContent   = profile.role || 'user';
     document.getElementById('user-avatar').textContent = (profile.full_name || 'U').slice(0,2).toUpperCase();
   }
-
   await loadPage();
 })();
 
 async function loadPage() {
   await Documents.fetchAll();
   renderStats();
-  renderFilterChips();
   renderTable();
   populateSelects();
 }
@@ -414,29 +431,24 @@ async function loadPage() {
 function renderStats() {
   const s = Documents.getStats();
   document.getElementById('stat-total').textContent    = s.total;
-  document.getElementById('stat-review').textContent   = s.review;
-  document.getElementById('stat-approved').textContent = s.approved;
-  document.getElementById('stat-done').textContent     = s.done;
+  document.getElementById('stat-submit').textContent   = s.submit   || 0;
+  document.getElementById('stat-review').textContent   = s.review   || 0;
+  document.getElementById('stat-scan').textContent     = s.scan     || 0;
+  document.getElementById('stat-approval').textContent = s.approval || 0;
+  document.getElementById('stat-reject').textContent   = s.reject   || 0;
+  document.getElementById('stat-hold').textContent     = s.hold     || 0;
+  document.getElementById('stat-out').textContent      = s.out      || 0;
+
+  const cur = Documents.activeFilter;
+  document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('stat-active'));
+  const activeId = cur === 'all' ? 'stat-card-all' : `stat-card-${cur}`;
+  document.getElementById(activeId)?.classList.add('stat-active');
 }
 
-/* ── FILTER CHIPS ── */
-function renderFilterChips() {
-  const statuses = [...new Set(Documents.allDocs.map(d => d.current_status))];
-  const container = document.getElementById('filter-chips');
-  container.innerHTML = `<button class="filter-chip ${Documents.activeFilter === 'all' ? 'active' : ''}" onclick="setFilter('all', this)">Semua</button>`;
-  statuses.forEach(s => {
-    const btn = document.createElement('button');
-    btn.className = `filter-chip ${Documents.activeFilter === s ? 'active' : ''}`;
-    btn.textContent = s.charAt(0).toUpperCase() + s.slice(1);
-    btn.onclick = function() { setFilter(s, this); };
-    container.appendChild(btn);
-  });
-}
-
-function setFilter(val, el) {
+/* ── FILTER ── */
+function setFilter(val) {
   Documents.activeFilter = val;
-  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
+  renderStats();
   renderTable();
   if (Documents.currentView === 'kanban') renderKanban();
 }
@@ -451,10 +463,13 @@ function handleSearch(val) {
 function renderTable() {
   const rows = Documents.getFiltered();
   const tbody = document.getElementById('doc-table-body');
-  document.getElementById('doc-count-label').textContent = `${rows.length} dokumen`;
+  document.getElementById('doc-count-label').textContent =
+    Documents.activeFilter === 'all'
+      ? `${rows.length} dokumen`
+      : `${rows.length} dokumen · filter: ${Documents.activeFilter}`;
 
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state">
       <svg class="empty-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M10 5h14l7 7v23H10V5z"/><path d="M24 5v7h7"/><path d="M15 18h10M15 23h7"/></svg>
       <div class="empty-title">Tidak ada dokumen</div>
       <div class="empty-sub">Coba ubah filter atau tambah dokumen baru</div>
@@ -465,9 +480,11 @@ function renderTable() {
   tbody.innerHTML = rows.map(d => `
     <tr onclick="openDetail('${d.id}')" class="${Documents.selectedDoc?.id === d.id ? 'active-row' : ''}">
       <td class="td-mono">${d.doc_number || '—'}</td>
-      <td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${d.title}">${d.title}</td>
+      <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${d.title}">${d.title}</td>
       <td>${d.document_types?.name || '—'}</td>
       <td>${d.area ? `<span class="area-pill">${d.area}</span>` : '—'}</td>
+      <td class="td-muted">${d.submit_date ? formatDateShort(d.submit_date) : '—'}</td>
+      <td>${d.submitter?.name || '<span class="td-muted">—</span>'}</td>
       <td><span class="badge ${badgeClass(d.current_status)}">${d.current_status}</span></td>
       <td>${d.people?.name || '<span class="td-muted">—</span>'}</td>
       <td class="td-muted">${relativeTime(d.updated_at)}</td>
@@ -483,35 +500,29 @@ function renderTable() {
 function renderKanban() {
   const rows = Documents.getFiltered();
   const groups = {};
-  const ORDER  = ['draft','review','approved','signed','selesai','done'];
+  STATUSES.forEach(s => { groups[s] = []; });
+  rows.forEach(d => { if (groups[d.current_status]) groups[d.current_status].push(d); });
 
-  rows.forEach(d => {
-    const s = d.current_status;
-    if (!groups[s]) groups[s] = [];
-    groups[s].push(d);
-  });
-
-  const statuses = [...new Set([...ORDER.filter(s => groups[s]), ...Object.keys(groups).filter(s => !ORDER.includes(s))])];
-  const board = document.getElementById('kanban-board');
-
-  board.innerHTML = statuses.map(status => `
+  document.getElementById('kanban-board').innerHTML = STATUSES.map(status => `
     <div class="kanban-col">
       <div class="kanban-col-header">
         <span class="kanban-col-title">
-          <span class="badge ${badgeClass(status)}" style="font-size:10px">${status}</span>
+          <span class="badge ${badgeClass(status)}">${status}</span>
         </span>
-        <span class="kanban-count">${groups[status]?.length || 0}</span>
+        <span class="kanban-count">${groups[status].length}</span>
       </div>
       <div class="kanban-cards">
-        ${(groups[status] || []).map(d => `
+        ${groups[status].length ? groups[status].map(d => `
           <div class="kanban-card" onclick="openDetail('${d.id}')">
             <div class="kanban-card-title">${d.title}</div>
             <div class="kanban-card-meta">
               <span class="td-mono" style="font-size:10px">${d.doc_number || '—'}</span>
               ${d.area ? `<span class="area-pill" style="font-size:10px">${d.area}</span>` : '<span></span>'}
             </div>
-            ${d.people?.name ? `<div style="font-size:11px;color:var(--text-3);margin-top:6px">${d.people.name}</div>` : ''}
-          </div>`).join('')}
+            ${d.submitter?.name ? `<div style="font-size:11px;color:var(--text-3);margin-top:5px">${d.submitter.name}</div>` : ''}
+            ${d.people?.name ? `<div style="font-size:11px;color:var(--text-2);margin-top:2px">${d.people.name}</div>` : ''}
+          </div>`).join('')
+        : `<div style="padding:16px;text-align:center;font-size:12px;color:var(--text-3)">Kosong</div>`}
       </div>
     </div>`).join('');
 }
@@ -523,18 +534,19 @@ async function openDetail(id) {
   Documents.selectedDoc = doc;
 
   document.querySelectorAll('tbody tr').forEach(r => r.classList.remove('active-row'));
-  document.querySelector(`tbody tr[onclick="openDetail('${id}')"]`)?.classList.add('active-row');
 
-  document.getElementById('dp-title').textContent = doc.title;
-  document.getElementById('dp-sub').textContent   = [doc.doc_number, doc.document_types?.name].filter(Boolean).join(' · ');
-  document.getElementById('dp-type').textContent  = doc.document_types?.name || '—';
-  document.getElementById('dp-area').textContent  = doc.area || '—';
-  document.getElementById('dp-creator').textContent = '—';
+  document.getElementById('dp-title').textContent       = doc.title;
+  document.getElementById('dp-sub').textContent         = [doc.doc_number, doc.document_types?.name].filter(Boolean).join(' · ');
+  document.getElementById('dp-type').textContent        = doc.document_types?.name || '—';
+  document.getElementById('dp-area').textContent        = doc.area || '—';
+  document.getElementById('dp-submit-date').textContent = doc.submit_date ? formatDateShort(doc.submit_date) : '—';
+  document.getElementById('dp-submitter').textContent   = doc.submitter?.name || '—';
   document.getElementById('dp-holder-name').textContent = doc.people?.name     || '—';
   document.getElementById('dp-holder-pos').textContent  = doc.people?.position || '—';
   document.getElementById('dp-holder-div').textContent  = doc.people?.division || '—';
 
   document.getElementById('detail-panel').classList.remove('hidden');
+  renderTable();
 
   const history = await Documents.fetchHistory(id);
   renderTimeline(history);
@@ -543,7 +555,6 @@ async function openDetail(id) {
 function renderTimeline(history) {
   const el = document.getElementById('dp-timeline');
   if (!history.length) { el.innerHTML = '<div class="text-muted">Belum ada riwayat status.</div>'; return; }
-
   el.innerHTML = history.map((h, i) => {
     const isLast   = i === history.length - 1;
     const dotClass = isLast ? 'active' : 'done';
@@ -554,9 +565,9 @@ function renderTimeline(history) {
           ${!isLast ? '<div class="timeline-line"></div>' : ''}
         </div>
         <div class="timeline-content">
-          <div class="timeline-status">${h.status}</div>
+          <div class="timeline-status"><span class="badge ${badgeClass(h.status)}" style="font-size:10px">${h.status}</span></div>
           <div class="timeline-meta">${formatDate(h.changed_at)}</div>
-          ${h.people?.name ? `<div class="timeline-holder">${h.people.name}${h.people.position ? ' · ' + h.people.position : ''}</div>` : ''}
+          ${h.people?.name ? `<div class="timeline-holder">${h.people.name}${h.people.position ? ' · '+h.people.position : ''}</div>` : ''}
           ${h.notes ? `<div class="timeline-meta" style="margin-top:2px;font-style:italic">"${h.notes}"</div>` : ''}
         </div>
       </div>`;
@@ -566,7 +577,7 @@ function renderTimeline(history) {
 function closeDetail() {
   document.getElementById('detail-panel').classList.add('hidden');
   Documents.selectedDoc = null;
-  document.querySelectorAll('tbody tr').forEach(r => r.classList.remove('active-row'));
+  renderTable();
 }
 
 /* ── VIEW SWITCH ── */
@@ -584,44 +595,49 @@ function openAddDocModal() {
   clearDocForm();
   document.getElementById('modal-doc-title').textContent = 'Dokumen baru';
   document.getElementById('doc-edit-id').value = '';
+  document.getElementById('doc-submit-date').value = new Date().toISOString().slice(0,10);
   openModal('modal-doc');
 }
 
 function openEditDocModal(id) {
   const doc = Documents.allDocs.find(d => d.id === (id || Documents.selectedDoc?.id));
   if (!doc) return;
-  document.getElementById('modal-doc-title').textContent = 'Edit dokumen';
-  document.getElementById('doc-edit-id').value   = doc.id;
-  document.getElementById('doc-number').value    = doc.doc_number || '';
-  document.getElementById('doc-title').value     = doc.title || '';
-  document.getElementById('doc-area').value      = doc.area || '';
-  document.getElementById('doc-type-id').value   = doc.document_type_id || '';
-  document.getElementById('doc-holder').value    = doc.current_holder_id || '';
-  document.getElementById('doc-status').value    = doc.current_status || 'draft';
+  document.getElementById('modal-doc-title').textContent  = 'Edit dokumen';
+  document.getElementById('doc-edit-id').value            = doc.id;
+  document.getElementById('doc-number').value             = doc.doc_number || '';
+  document.getElementById('doc-title').value              = doc.title || '';
+  document.getElementById('doc-area').value               = doc.area || '';
+  document.getElementById('doc-type-id').value            = doc.document_type_id || '';
+  document.getElementById('doc-holder').value             = doc.current_holder_id || '';
+  document.getElementById('doc-status').value             = doc.current_status || 'submit';
+  document.getElementById('doc-submit-date').value        = doc.submit_date ? doc.submit_date.slice(0,10) : '';
+  document.getElementById('doc-submitted-by').value       = doc.submitted_by || '';
   openModal('modal-doc');
 }
 
 function clearDocForm() {
-  ['doc-number','doc-title','doc-area'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('doc-type-id').value = '';
-  document.getElementById('doc-holder').value  = '';
-  document.getElementById('doc-status').value  = 'draft';
+  ['doc-number','doc-title','doc-area','doc-submit-date'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('doc-type-id').value      = '';
+  document.getElementById('doc-holder').value       = '';
+  document.getElementById('doc-submitted-by').value = '';
+  document.getElementById('doc-status').value       = 'submit';
 }
 
 async function saveDocument() {
   const id     = document.getElementById('doc-edit-id').value;
   const title  = document.getElementById('doc-title').value.trim();
   const typeId = document.getElementById('doc-type-id').value;
-
   if (!title || !typeId) { toast('Judul dan jenis dokumen wajib diisi.', 'error'); return; }
 
   const payload = {
     title,
-    doc_number       : document.getElementById('doc-number').value.trim() || null,
+    doc_number       : document.getElementById('doc-number').value.trim()      || null,
     document_type_id : typeId,
-    area             : document.getElementById('doc-area').value.trim() || null,
+    area             : document.getElementById('doc-area').value.trim()        || null,
     current_status   : document.getElementById('doc-status').value,
-    current_holder_id: document.getElementById('doc-holder').value || null,
+    current_holder_id: document.getElementById('doc-holder').value             || null,
+    submit_date      : document.getElementById('doc-submit-date').value        || null,
+    submitted_by     : document.getElementById('doc-submitted-by').value       || null,
   };
 
   try {
@@ -656,80 +672,73 @@ async function confirmDeleteDoc() {
 /* ── MODAL: UPDATE STATUS ── */
 function openUpdateStatusModal() {
   if (!Documents.selectedDoc) return;
-  populateStatusSelect();
-  document.getElementById('status-notes').value  = '';
-  document.getElementById('status-custom').value = '';
-  openModal('modal-status');
-}
 
-function populateStatusSelect() {
-  const existing = [...new Set(Documents.allDocs.map(d => d.current_status))];
-  const sel = document.getElementById('status-new');
-  sel.innerHTML = '<option value="">Pilih dari status yang ada...</option>' +
-    existing.map(s => `<option value="${s}">${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('');
+  const now = new Date();
+  document.getElementById('status-new').value   = '';
+  document.getElementById('status-notes').value = '';
+  document.getElementById('status-date').value  = now.toISOString().slice(0,10);
+  document.getElementById('status-time').value  = now.toTimeString().slice(0,5);
 
   const holderSel = document.getElementById('status-holder');
   holderSel.innerHTML = '<option value="">— Sama seperti sebelumnya —</option>' +
     Documents.people.map(p => `<option value="${p.id}">${p.name}${p.position ? ' · '+p.position : ''}</option>`).join('');
+
+  openModal('modal-status');
 }
 
 async function saveStatus() {
-  const status = document.getElementById('status-custom').value.trim()
-               || document.getElementById('status-new').value;
-  if (!status) { toast('Pilih atau ketik status baru.', 'error'); return; }
+  const status = document.getElementById('status-new').value;
+  const date   = document.getElementById('status-date').value;
+  const time   = document.getElementById('status-time').value;
 
+  if (!status)      { toast('Pilih status baru.', 'error'); return; }
+  if (!date || !time) { toast('Tanggal dan waktu wajib diisi.', 'error'); return; }
+
+  const manualDatetime = new Date(`${date}T${time}:00`).toISOString();
   const holderId = document.getElementById('status-holder').value || Documents.selectedDoc.current_holder_id;
   const notes    = document.getElementById('status-notes').value.trim();
 
   try {
-    await Documents.addStatusHistory(Documents.selectedDoc.id, status, holderId, notes);
+    await Documents.addStatusHistory(Documents.selectedDoc.id, status, holderId, notes, manualDatetime);
     toast('Status berhasil diperbarui.', 'success');
     closeModal('modal-status');
+    const docId = Documents.selectedDoc.id;
     await loadPage();
-    await openDetail(Documents.selectedDoc.id);
+    await openDetail(docId);
   } catch (e) {
     toast('Gagal update status: ' + e.message, 'error');
   }
 }
 
 /* ── MODAL: PEOPLE ── */
-function openPeopleModal() {
-  renderPeopleList();
-  openModal('modal-people');
-}
+function openPeopleModal() { renderPeopleList(); openModal('modal-people'); }
 
 function renderPeopleList() {
   const container = document.getElementById('people-list');
   if (!Documents.people.length) {
-    container.innerHTML = '<div class="empty-state" style="padding:24px">Belum ada kontak.</div>';
-    return;
+    container.innerHTML = '<div class="empty-state" style="padding:24px">Belum ada kontak.</div>'; return;
   }
-  container.innerHTML = `
-    <table style="width:100%;border-collapse:collapse;font-size:12px">
-      <thead>
-        <tr style="border-bottom:1px solid var(--border);background:var(--bg)">
-          <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Nama</th>
-          <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Jabatan</th>
-          <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Divisi</th>
-          <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">No. HP</th>
-          <th style="padding:8px 4px"></th>
-        </tr>
-      </thead>
-      <tbody>
-        ${Documents.people.map(p => `
-          <tr style="border-bottom:1px solid var(--border)">
-            <td style="padding:8px 12px">${p.name}</td>
-            <td style="padding:8px 12px;color:var(--text-2)">${p.position || '—'}</td>
-            <td style="padding:8px 12px;color:var(--text-2)">${p.division || '—'}</td>
-            <td style="padding:8px 12px;color:var(--text-2)">${p.phone || '—'}</td>
-            <td style="padding:8px 4px">
-              <button class="btn-icon" onclick="confirmDeletePerson('${p.id}','${p.name}')" title="Hapus">
-                <svg style="width:13px;height:13px;color:var(--danger)" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M6 4V3h4v1M5 4l1 9h4l1-9"/></svg>
-              </button>
-            </td>
-          </tr>`).join('')}
-      </tbody>
-    </table>`;
+  container.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:12px">
+    <thead><tr style="border-bottom:1px solid var(--border);background:var(--bg)">
+      <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Nama</th>
+      <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Jabatan</th>
+      <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Divisi</th>
+      <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">No. HP</th>
+      <th style="padding:8px 4px"></th>
+    </tr></thead>
+    <tbody>${Documents.people.map(p => `
+      <tr style="border-bottom:1px solid var(--border)">
+        <td style="padding:8px 12px;font-weight:500">${p.name}</td>
+        <td style="padding:8px 12px;color:var(--text-2)">${p.position || '—'}</td>
+        <td style="padding:8px 12px;color:var(--text-2)">${p.division || '—'}</td>
+        <td style="padding:8px 12px;color:var(--text-2)">${p.phone || '—'}</td>
+        <td style="padding:8px 4px">
+          <button class="btn-icon" onclick="confirmDeletePerson('${p.id}','${p.name}')">
+            <svg style="width:13px;height:13px;color:var(--danger)" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M6 4V3h4v1M5 4l1 9h4l1-9"/></svg>
+          </button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table>`;
 }
 
 async function savePerson() {
@@ -740,16 +749,14 @@ async function savePerson() {
       name,
       position: document.getElementById('person-position').value.trim() || null,
       division: document.getElementById('person-division').value.trim() || null,
-      phone   : document.getElementById('person-phone').value.trim() || null,
+      phone   : document.getElementById('person-phone').value.trim()    || null,
     });
     ['person-name','person-position','person-division','person-phone'].forEach(id => document.getElementById(id).value = '');
     await Documents.fetchAll();
     renderPeopleList();
     populateSelects();
     toast('Kontak ditambahkan.', 'success');
-  } catch (e) {
-    toast('Gagal: ' + e.message, 'error');
-  }
+  } catch (e) { toast('Gagal: ' + e.message, 'error'); }
 }
 
 async function confirmDeletePerson(id, name) {
@@ -760,43 +767,34 @@ async function confirmDeletePerson(id, name) {
     renderPeopleList();
     populateSelects();
     toast('Kontak dihapus.', 'success');
-  } catch (e) {
-    toast('Gagal menghapus: ' + e.message, 'error');
-  }
+  } catch (e) { toast('Gagal menghapus: ' + e.message, 'error'); }
 }
 
 /* ── MODAL: DOC TYPE ── */
-function openDocTypeModal() {
-  renderDocTypeList();
-  openModal('modal-doctype');
-}
+function openDocTypeModal() { renderDocTypeList(); openModal('modal-doctype'); }
 
 function renderDocTypeList() {
   const container = document.getElementById('doctype-list');
   if (!Documents.docTypes.length) {
-    container.innerHTML = '<div class="empty-state" style="padding:24px">Belum ada jenis dokumen.</div>';
-    return;
+    container.innerHTML = '<div class="empty-state" style="padding:24px">Belum ada jenis dokumen.</div>'; return;
   }
-  container.innerHTML = `
-    <table style="width:100%;border-collapse:collapse;font-size:12px">
-      <thead><tr style="border-bottom:1px solid var(--border);background:var(--bg)">
-        <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Nama</th>
-        <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Keterangan</th>
-        <th style="padding:8px 4px"></th>
-      </tr></thead>
-      <tbody>
-        ${Documents.docTypes.map(t => `
-          <tr style="border-bottom:1px solid var(--border)">
-            <td style="padding:8px 12px;font-weight:500">${t.name}</td>
-            <td style="padding:8px 12px;color:var(--text-2)">${t.description || '—'}</td>
-            <td style="padding:8px 4px">
-              <button class="btn-icon" onclick="confirmDeleteDocType('${t.id}','${t.name}')" title="Hapus">
-                <svg style="width:13px;height:13px;color:var(--danger)" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M6 4V3h4v1M5 4l1 9h4l1-9"/></svg>
-              </button>
-            </td>
-          </tr>`).join('')}
-      </tbody>
-    </table>`;
+  container.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:12px">
+    <thead><tr style="border-bottom:1px solid var(--border);background:var(--bg)">
+      <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Nama</th>
+      <th style="padding:8px 12px;text-align:left;font-weight:500;color:var(--text-3)">Keterangan</th>
+      <th style="padding:8px 4px"></th>
+    </tr></thead>
+    <tbody>${Documents.docTypes.map(t => `
+      <tr style="border-bottom:1px solid var(--border)">
+        <td style="padding:8px 12px;font-weight:500">${t.name}</td>
+        <td style="padding:8px 12px;color:var(--text-2)">${t.description || '—'}</td>
+        <td style="padding:8px 4px">
+          <button class="btn-icon" onclick="confirmDeleteDocType('${t.id}','${t.name}')">
+            <svg style="width:13px;height:13px;color:var(--danger)" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M6 4V3h4v1M5 4l1 9h4l1-9"/></svg>
+          </button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table>`;
 }
 
 async function saveDocType() {
@@ -809,98 +807,85 @@ async function saveDocType() {
     renderDocTypeList();
     populateSelects();
     toast('Jenis dokumen ditambahkan.', 'success');
-  } catch (e) {
-    toast('Gagal: ' + e.message, 'error');
-  }
+  } catch (e) { toast('Gagal: ' + e.message, 'error'); }
 }
 
 async function confirmDeleteDocType(id, name) {
-  if (!confirm(`Hapus jenis dokumen "${name}"? Pastikan tidak ada dokumen yang menggunakan jenis ini.`)) return;
+  if (!confirm(`Hapus jenis dokumen "${name}"? Pastikan tidak ada dokumen aktif dengan jenis ini.`)) return;
   try {
     await Documents.deleteDocType(id);
     await Documents.fetchAll();
     renderDocTypeList();
     populateSelects();
     toast('Jenis dokumen dihapus.', 'success');
-  } catch (e) {
-    toast('Gagal menghapus: ' + e.message, 'error');
-  }
+  } catch (e) { toast('Gagal menghapus: ' + e.message, 'error'); }
 }
 
 /* ── POPULATE SELECTS ── */
 function populateSelects() {
-  const typeSelect = document.getElementById('doc-type-id');
-  typeSelect.innerHTML = '<option value="">Pilih jenis...</option>' +
+  document.getElementById('doc-type-id').innerHTML =
+    '<option value="">Pilih jenis...</option>' +
     Documents.docTypes.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
 
-  const holderSelect = document.getElementById('doc-holder');
-  holderSelect.innerHTML = '<option value="">— Belum ada —</option>' +
+  const holderOptions = '<option value="">— Belum ada —</option>' +
     Documents.people.map(p => `<option value="${p.id}">${p.name}${p.position ? ' · '+p.position : ''}</option>`).join('');
-
-  const statusSelect = document.getElementById('doc-status');
-  const existing = [...new Set(['draft', ...Documents.allDocs.map(d => d.current_status)])];
-  statusSelect.innerHTML = existing.map(s => `<option value="${s}">${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('');
+  document.getElementById('doc-holder').innerHTML       = holderOptions;
+  document.getElementById('doc-submitted-by').innerHTML = holderOptions;
 }
 
 /* ── EXPORT ── */
-function toggleExportMenu() {
-  document.getElementById('export-menu').classList.toggle('hidden');
-}
+function toggleExportMenu() { document.getElementById('export-menu').classList.toggle('hidden'); }
 document.addEventListener('click', e => {
-  if (!e.target.closest('#export-menu') && !e.target.closest('[onclick="toggleExportMenu()"]')) {
+  if (!e.target.closest('#export-menu') && !e.target.closest('[onclick="toggleExportMenu()"]'))
     document.getElementById('export-menu')?.classList.add('hidden');
-  }
 });
-
 async function handleExport(type) {
   document.getElementById('export-menu').classList.add('hidden');
   try {
     if (type === 'excel') await Documents.exportExcel();
     else await Documents.exportPDF();
     toast('File berhasil diunduh.', 'success');
-  } catch (e) {
-    toast('Gagal export: ' + e.message, 'error');
-  }
+  } catch (e) { toast('Gagal export: ' + e.message, 'error'); }
 }
 
 /* ── MODAL HELPERS ── */
 function openModal(id)  { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-document.querySelectorAll('.modal-overlay').forEach(overlay => {
-  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
 });
 
 /* ── TOAST ── */
 function toast(msg, type = 'info') {
-  const container = document.getElementById('toast-container');
+  const c = document.getElementById('toast-container');
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   el.textContent = msg;
-  container.appendChild(el);
+  c.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
-  setTimeout(() => {
-    el.classList.remove('show');
-    setTimeout(() => el.remove(), 300);
-  }, 3000);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, 3200);
 }
 
 /* ── HELPERS ── */
-function badgeClass(status) {
-  const map = { draft:'badge-draft', review:'badge-review', approved:'badge-approved', signed:'badge-signed', selesai:'badge-done', done:'badge-done', rejected:'badge-rejected' };
-  return map[status?.toLowerCase()] || 'badge-draft';
+function badgeClass(s) {
+  const map = { submit:'badge-submit', review:'badge-review', scan:'badge-scan', approval:'badge-approval', reject:'badge-reject', hold:'badge-hold', out:'badge-out' };
+  return map[s?.toLowerCase()] || 'badge-submit';
 }
 
 function relativeTime(iso) {
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diff / 60000);
-  if (m < 60)    return m <= 1 ? 'Baru saja' : `${m} menit lalu`;
+  if (m < 1)  return 'Baru saja';
+  if (m < 60) return `${m} menit lalu`;
   const h = Math.floor(m / 60);
-  if (h < 24)    return `${h} jam lalu`;
+  if (h < 24) return `${h} jam lalu`;
   const d = Math.floor(h / 24);
-  if (d < 7)     return `${d} hari lalu`;
-  const w = Math.floor(d / 7);
-  if (w < 5)     return `${w} minggu lalu`;
-  return new Date(iso).toLocaleDateString('id-ID');
+  if (d < 7)  return `${d} hari lalu`;
+  return formatDateShort(iso);
+}
+
+function formatDateShort(iso) {
+  return new Date(iso).toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' });
 }
 
 function formatDate(iso) {
