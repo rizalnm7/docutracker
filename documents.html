@@ -20,6 +20,7 @@
     .dot-reject   { background: #dc2626; }
     .dot-hold     { background: #c2410c; }
     .dot-out      { background: #166534; }
+    thead th[onclick]:hover { background: var(--bg); color: var(--text); }
   </style>
 </head>
 <body>
@@ -151,15 +152,21 @@
       <!-- LIST VIEW -->
       <div id="list-view" style="flex:1;display:flex;overflow:hidden">
         <div class="table-container">
-          <table>
+          <table style="table-layout:fixed;width:100%">
+            <colgroup>
+              <col style="width:140px">
+              <col>
+              <col style="width:110px">
+              <col style="width:105px">
+              <col style="width:170px">
+              <col style="width:120px">
+              <col style="width:60px">
+            </colgroup>
             <thead>
               <tr>
                 <th>No. dokumen</th>
                 <th>Judul</th>
                 <th>Jenis</th>
-                <th>Area</th>
-                <th>Tgl submit</th>
-                <th>Dibuat oleh</th>
                 <th>Status</th>
                 <th>Pemegang saat ini</th>
                 <th>Diperbarui</th>
@@ -459,17 +466,80 @@ function handleSearch(val) {
   if (Documents.currentView === 'kanban') renderKanban();
 }
 
+/* ── SORT ── */
+let sortCol = 'doc_number';
+let sortDir = 'desc';
+
+const SORT_KEYS = {
+  doc_number : d => (d.doc_number || '').toLowerCase(),
+  title      : d => (d.title || '').toLowerCase(),
+  type       : d => (d.document_types?.name || '').toLowerCase(),
+  status     : d => (d.current_status || '').toLowerCase(),
+  holder     : d => (d.people?.name || '').toLowerCase(),
+  updated_at : d => d.updated_at || '',
+};
+
+function sortRows(rows) {
+  const key = SORT_KEYS[sortCol];
+  return [...rows].sort((a, b) => {
+    const va = key(a), vb = key(b);
+    const cmp = va < vb ? -1 : va > vb ? 1 : 0;
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+}
+
+function setSort(col) {
+  if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  else { sortCol = col; sortDir = 'asc'; }
+  renderTable();
+}
+
+function sortIcon(col) {
+  const base = 'width:11px;height:11px;margin-left:4px;vertical-align:middle;flex-shrink:0';
+  if (sortCol !== col)
+    return `<svg style="${base};opacity:0.25" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 1v12M2 4l3-3 3 3M2 10l3 3 3-3"/></svg>`;
+  if (sortDir === 'asc')
+    return `<svg style="${base};opacity:0.8" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 1v12M2 4l3-3 3 3"/></svg>`;
+  return `<svg style="${base};opacity:0.8" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 1v12M2 10l3 3 3-3"/></svg>`;
+}
+
 /* ── TABLE ── */
 function renderTable() {
-  const rows = Documents.getFiltered();
+  const filtered = Documents.getFiltered();
+  const rows = sortRows(filtered);
   const tbody = document.getElementById('doc-table-body');
   document.getElementById('doc-count-label').textContent =
     Documents.activeFilter === 'all'
       ? `${rows.length} dokumen`
       : `${rows.length} dokumen · filter: ${Documents.activeFilter}`;
 
+  const thCss = (col) =>
+    `cursor:pointer;user-select:none;white-space:nowrap;${sortCol===col ? 'color:var(--text)' : ''}`;
+
+  document.querySelector('thead tr').innerHTML = `
+    <th style="${thCss('doc_number')};width:130px" onclick="setSort('doc_number')">
+      <span style="display:inline-flex;align-items:center">No. dokumen${sortIcon('doc_number')}</span>
+    </th>
+    <th style="${thCss('title')}" onclick="setSort('title')">
+      <span style="display:inline-flex;align-items:center">Judul${sortIcon('title')}</span>
+    </th>
+    <th style="${thCss('type')};width:110px" onclick="setSort('type')">
+      <span style="display:inline-flex;align-items:center">Jenis${sortIcon('type')}</span>
+    </th>
+    <th style="${thCss('status')};width:100px" onclick="setSort('status')">
+      <span style="display:inline-flex;align-items:center">Status${sortIcon('status')}</span>
+    </th>
+    <th style="${thCss('holder')};width:160px" onclick="setSort('holder')">
+      <span style="display:inline-flex;align-items:center">Pemegang saat ini${sortIcon('holder')}</span>
+    </th>
+    <th style="${thCss('updated_at')};width:120px" onclick="setSort('updated_at')">
+      <span style="display:inline-flex;align-items:center">Diperbarui${sortIcon('updated_at')}</span>
+    </th>
+    <th style="width:36px"></th>
+  `;
+
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state">
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
       <svg class="empty-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M10 5h14l7 7v23H10V5z"/><path d="M24 5v7h7"/><path d="M15 18h10M15 23h7"/></svg>
       <div class="empty-title">Tidak ada dokumen</div>
       <div class="empty-sub">Coba ubah filter atau tambah dokumen baru</div>
@@ -479,15 +549,12 @@ function renderTable() {
 
   tbody.innerHTML = rows.map(d => `
     <tr onclick="openDetail('${d.id}')" class="${Documents.selectedDoc?.id === d.id ? 'active-row' : ''}">
-      <td class="td-mono">${d.doc_number || '—'}</td>
-      <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${d.title}">${d.title}</td>
-      <td>${d.document_types?.name || '—'}</td>
-      <td>${d.area ? `<span class="area-pill">${d.area}</span>` : '—'}</td>
-      <td class="td-muted">${d.submit_date ? formatDateShort(d.submit_date) : '—'}</td>
-      <td>${d.submitter?.name || '<span class="td-muted">—</span>'}</td>
-      <td><span class="badge ${badgeClass(d.current_status)}">${d.current_status}</span></td>
-      <td>${d.people?.name || '<span class="td-muted">—</span>'}</td>
-      <td class="td-muted">${relativeTime(d.updated_at)}</td>
+      <td class="td-mono" style="white-space:nowrap">${d.doc_number || '—'}</td>
+      <td>${d.title}</td>
+      <td style="white-space:nowrap">${d.document_types?.name || '—'}</td>
+      <td style="white-space:nowrap"><span class="badge ${badgeClass(d.current_status)}">${d.current_status}</span></td>
+      <td style="white-space:nowrap">${d.people?.name || '<span class="td-muted">—</span>'}</td>
+      <td class="td-muted" style="white-space:nowrap">${relativeTime(d.updated_at)}</td>
       <td>
         <button class="btn-icon" onclick="event.stopPropagation(); openEditDocModal('${d.id}')" title="Edit">
           <svg style="width:13px;height:13px" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 2l3 3-9 9H2v-3l9-9z"/></svg>
