@@ -2,7 +2,8 @@ import { listDocTypes, listDocuments, listPeople } from "@/lib/queries";
 import { requireSession } from "@/lib/session";
 import { DocumentTracker } from "@/components/document-tracker";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
+  const { open } = await searchParams;
   const { user } = await requireSession();
   const [docs, types, people] = await Promise.all([
     listDocuments(),
@@ -16,6 +17,7 @@ export default async function Home() {
       docs={docs}
       types={types}
       people={people}
+      initialModal={open === "people" || open === "types" ? open : undefined}
     />
   );
 }

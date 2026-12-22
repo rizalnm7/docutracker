@@ -487,3 +487,18 @@ thead th.sortable:hover { background: var(--bg); color: var(--text); }
 .main-content .content-row { flex: 1; display: flex; overflow: hidden; }
 .timeline-note { margin-top: 2px; font-style: italic; }
 @media (max-width: 1100px) { .stats-bar { grid-template-columns: repeat(4, 1fr); } }
+
+/* Menu: tautan dan tombol memakai tipografi yang sama */
+.sidebar-nav .nav-item { font-family: var(--font); font-size: 13px; line-height: 20px; text-decoration: none; }
+
+/* Material Tracker */
+.mat-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 20px; font-size: 13px; }
+.mat-head select { max-width: 340px; }
+.mat-table { font-size: 12px; white-space: nowrap; }
+.mat-table th, .mat-table td { padding: 7px 10px; border: 1px solid var(--border); text-align: right; }
+.mat-table th:first-child, .mat-table td:first-child { text-align: left; }
+.mat-sub td { color: var(--text-2); font-style: italic; }
+.mat-table td.mat-over { color: var(--danger); font-weight: 500; }
+.mat-x { border: 0; background: none; color: var(--danger); cursor: pointer; margin-left: 6px; }
+.mat-modal { width: min(720px, 94vw); max-width: none; max-height: 90vh; overflow: auto; }
+.mat-item { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; align-items: end; border-bottom: 1px solid var(--border); padding-bottom: 12px; }

@@ -1,15 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { deleteDocument, getHistory } from "@/app/actions";
-import { authClient } from "@/lib/auth-client";
 import { STATUSES } from "@/lib/constants";
-import { formatDate, formatDateShort, initials, relativeTime } from "@/lib/format";
+import { formatDate, formatDateShort, relativeTime } from "@/lib/format";
 import type { DocRow, DocType, HistoryRow, Person } from "@/lib/types";
 import { exportExcel, exportPDF } from "./export";
 import { DocModal, DocTypeModal, PeopleModal, StatusModal } from "./modals";
+import { Sidebar } from "./sidebar";
 import { Badge, ICON, Icon, Toasts, type ToastItem } from "./ui";
 
 type SortCol = "doc_number" | "title" | "type" | "status" | "holder" | "updated_at";
@@ -44,13 +42,14 @@ export function DocumentTracker({
   docs,
   types,
   people,
+  initialModal,
 }: {
   user: { name: string; role: string };
   docs: DocRow[];
   types: DocType[];
   people: Person[];
+  initialModal?: "people" | "types";
 }) {
-  const router = useRouter();
   const isAdmin = user.role === "admin";
 
   const [view, setView] = useState<"list" | "kanban">("list");
@@ -61,7 +60,7 @@ export function DocumentTracker({
     dir: "desc",
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [modal, setModal] = useState<ModalState>(null);
+  const [modal, setModal] = useState<ModalState>(initialModal ? { kind: initialModal } : null);
   const [exportOpen, setExportOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [history, setHistory] = useState<{
@@ -184,84 +183,22 @@ export function DocumentTracker({
     } else notify(r.error, "error");
   }
 
-  async function logout() {
-    await authClient.signOut();
-    router.replace("/login");
-    router.refresh();
-  }
-
   const closeModal = useCallback(() => setModal(null), []);
 
   return (
     <div className="app-shell">
-      {/* ── SIDEBAR ── */}
-      <aside className="sidebar">
-        <div className="sidebar-header">
-          <div className="sidebar-logo">
-            <div className="sidebar-logo-dot" />
-            DocTracker
-          </div>
-          <div className="sidebar-user">
-            <div className="avatar">{initials(user.name)}</div>
-            <div className="sidebar-user-info">
-              <div className="sidebar-user-name">{user.name}</div>
-              <div className="sidebar-user-role">
-                {isAdmin ? "Admin" : "User"}
-              </div>
-            </div>
-          </div>
-        </div>
-        <nav className="sidebar-nav">
-          <div className="nav-section-label">Menu utama</div>
-          <Link className="nav-item active" href="/">
-            <svg className="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M4 2h6l3 3v9a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1z" />
-              <path d="M10 2v3h3" />
-            </svg>
-            Document tracker
-          </Link>
-          <div className="nav-section-label" style={{ marginTop: 12 }}>
-            Pengaturan
-          </div>
-          <button className="nav-item" style={navButton} onClick={() => setModal({ kind: "people" })}>
-            <svg className="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <circle cx="8" cy="5" r="2.5" />
-              <path d="M2.5 13.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
-            </svg>
-            Kelola kontak
-          </button>
-          <button className="nav-item" style={navButton} onClick={() => setModal({ kind: "types" })}>
-            <svg className="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M2 2h12v12H2z" />
-              <path d="M5 6h6M5 9h4" />
-            </svg>
-            Jenis dokumen
-          </button>
-          {isAdmin && (
-            <Link className="nav-item" href="/users">
-              <svg className="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <circle cx="6" cy="5" r="2.5" />
-                <path d="M1.5 13.5c0-2.8 2-4.5 4.5-4.5s4.5 1.700 4.500 4.500M11 3.500a2.500 2.500 0 010 4.500M12.500 9.200c1.200.6 2 1.900 2 4.300" />
-              </svg>
-              Kelola user
-            </Link>
-          )}
-        </nav>
-        <div className="sidebar-footer">
-          <button className="btn-logout" onClick={logout}>
-            <svg style={{ width: 14, height: 14 }} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M11 11l3-3-3-3M14 8H6" />
-            </svg>
-            Keluar
-          </button>
-        </div>
-      </aside>
+      <Sidebar
+        user={user}
+        active="documents"
+        onPeople={() => setModal({ kind: "people" })}
+        onTypes={() => setModal({ kind: "types" })}
+      />
 
       {/* ── MAIN ── */}
       <div className="main-content">
         <div className="topbar">
           <div className="topbar-left">
-            <span className="topbar-title">Document tracker</span>
+            <span className="topbar-title">Document Tracker</span>
             <span className="topbar-breadcrumb">
               {filter === "all"
                 ? `${sorted.length} dokumen`
@@ -559,14 +496,6 @@ export function DocumentTracker({
 
 /* ───────── Sub-komponen ───────── */
 
-const navButton: React.CSSProperties = {
-  width: "100%",
-  background: "transparent",
-  border: "none",
-  textAlign: "left",
-  font: "inherit",
-  cursor: "pointer",
-};
 
 function StatCard({
   label,
