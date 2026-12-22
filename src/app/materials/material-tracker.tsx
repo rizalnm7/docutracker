@@ -17,8 +17,14 @@ export function MaterialTracker({ user, orders, deliveries }: {
   deliveries: Delivery[];
 }) {
   const [selected, setSelected] = useState("");
+  const [query, setQuery] = useState("");
   const [modal, setModal] = useState<null | "new" | "edit" | "delivery">(null);
-  const order = orders.find((o) => o.id === selected) ?? orders[0];
+  const q = query.trim().toLowerCase();
+  const found = orders.filter((o) =>
+    [o.poNumber, o.supplier, o.project, o.poDate, formatDateShort(o.poDate), o.poDate.split("-").reverse().join("/")]
+      .some((v) => v.toLowerCase().includes(q)),
+  );
+  const order = found.find((o) => o.id === selected) ?? found[0];
   const list = deliveries.filter((d) => d.orderId === order?.id);
   const isAdmin = user.role === "admin";
 
@@ -35,7 +41,7 @@ export function MaterialTracker({ user, orders, deliveries }: {
         <div className="topbar">
           <div className="topbar-left">
             <span className="topbar-title">Material Tracker</span>
-            <span className="topbar-breadcrumb">{orders.length} PO</span>
+            <span className="topbar-breadcrumb">{found.length} dari {orders.length} PO</span>
           </div>
           <div className="topbar-right">
             <button className="btn btn-sm" onClick={() => setModal("new")}>PO baru</button>
@@ -43,62 +49,102 @@ export function MaterialTracker({ user, orders, deliveries }: {
           </div>
         </div>
 
+        <div className="mat-head">
+          <input className="form-input mat-search" type="search" aria-label="Cari PO" placeholder="Cari nomor PO, supplier, project, atau tanggal PO" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+
         {!order ? (
-          <p className="mat-head">Belum ada PO. Klik “PO baru” untuk mulai mencatat material.</p>
+          <p className="mat-head">{orders.length ? "Tidak ada PO yang cocok dengan pencarian." : "Belum ada PO. Klik “PO baru” untuk mulai mencatat material."}</p>
         ) : (
           <>
             <div className="mat-head">
               <select className="form-select" aria-label="Pilih PO" value={order.id} onChange={(e) => setSelected(e.target.value)}>
-                {orders.map((o) => <option key={o.id} value={o.id}>{o.poNumber} · {o.supplier} · {o.project}</option>)}
+                {found.map((o) => <option key={o.id} value={o.id}>{o.poNumber} · {o.supplier} · {o.project}</option>)}
               </select>
               <div><b>{order.supplier}</b><br />{order.project}<br />{order.poNumber}, {formatDateShort(order.poDate)}</div>
               <button className="btn btn-sm" onClick={() => setModal("edit")}>Edit PO</button>
               {isAdmin && <button className="btn btn-sm btn-danger" onClick={() => remove("order", order.id, "PO ini beserta surat jalannya")}>Hapus PO</button>}
             </div>
             <div className="table-container">
-              <table className="mat-table">
-                <thead>
-                  <tr>
-                    <th>Item</th><th>Unit</th><th>Order</th><th>Terkirim</th><th>Sisa</th>
-                    {list.map((d) => (
-                      <th key={d.id}>
-                        {formatDateShort(d.sjDate)}<br />{d.sjNumber}
-                        {isAdmin && <button className="mat-x" aria-label={`Hapus surat jalan ${d.sjNumber}`} onClick={() => remove("delivery", d.id, `surat jalan ${d.sjNumber}`)}>×</button>}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {order.items.map((i) => (
-                    <Fragment key={i.id}>
-                      {(second(i) ? (["qty", "qty2"] as const) : (["qty"] as const)).map((k) => {
-                        const total = k === "qty" ? i.qty : round(i.qty * i.ratio);
-                        const sent = round(list.reduce((s, d) => s + (d.lines[i.id]?.[k] ?? 0), 0));
-                        const left = round(total - sent);
-                        return (
-                          <tr key={k} className={k === "qty2" ? "mat-sub" : ""}>
-                            <td>{k === "qty" ? i.name : `${fmt(i.ratio)} ${i.unit2}/${i.unit}`}</td>
-                            <td>{k === "qty" ? i.unit : i.unit2}</td>
-                            <td>{fmt(total)}</td>
-                            <td>{fmt(sent)}</td>
-                            <td className={left < 0 ? "mat-over" : ""}>{left < 0 ? `Lebih ${fmt(-left)}` : fmt(left)}</td>
-                            {list.map((d) => <td key={d.id}>{d.lines[i.id]?.[k] ? fmt(d.lines[i.id][k]) : ""}</td>)}
-                          </tr>
-                        );
-                      })}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
+              <RecapTable order={order} list={list} isAdmin={isAdmin} onRemove={(d) => remove("delivery", d.id, `surat jalan ${d.sjNumber}`)} />
             </div>
           </>
         )}
       </div>
       {(modal === "new" || modal === "edit") && (
-        <OrderForm order={modal === "edit" ? order : undefined} onSaved={setSelected} onClose={() => setModal(null)} />
+        <OrderForm order={modal === "edit" ? order : undefined} onSaved={(id) => { setQuery(""); setSelected(id); }} onClose={() => setModal(null)} />
       )}
       {modal === "delivery" && order && <DeliveryForm order={order} onClose={() => setModal(null)} />}
     </div>
+  );
+}
+
+function RecapTable({ order, list, isAdmin, onRemove }: {
+  order: Order; list: Delivery[]; isAdmin: boolean; onRemove: (d: Delivery) => void;
+}) {
+  // Jumlah satu surat jalan (atau semuanya) untuk beberapa produk sekaligus.
+  const sum = (ds: Delivery[], ids: string[], k: "qty" | "qty2") =>
+    round(ds.reduce((t, d) => t + ids.reduce((s, id) => s + (d.lines[id]?.[k] ?? 0), 0), 0));
+  const show = (n: number) => (n ? fmt(n) : "");
+
+  return (
+    <table className="mat-table" style={{ width: 530 + list.length * 110 }}>
+      <colgroup>
+        {[190, 60, 95, 95, 90, ...list.map(() => 110)].map((w, n) => <col key={n} style={{ width: w }} />)}
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Item</th><th>Unit</th><th>Order</th><th>Terkirim</th><th>Sisa</th>
+          {list.map((d) => (
+            <th key={d.id}>
+              {formatDateShort(d.sjDate)}<br />{d.sjNumber}
+              {isAdmin && <button className="mat-x" aria-label={`Hapus surat jalan ${d.sjNumber}`} onClick={() => onRemove(d)}>×</button>}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {order.items.map((i) => {
+          const variants = i.variants ?? [];
+          const ids = [i.id, ...variants.map((v) => v.id)];
+          const units = second(i) ? (["qty", "qty2"] as const) : (["qty"] as const);
+          // Jika ada turunan, baris unit ke-2 dihitung setara item PO (unit utama × isi item PO).
+          const value = (ds: Delivery[], k: "qty" | "qty2") =>
+            k === "qty2" && variants.length ? round(sum(ds, ids, "qty") * i.ratio) : sum(ds, ids, k);
+          return (
+            <Fragment key={i.id}>
+              {units.map((k) => {
+                const total = k === "qty" ? i.qty : round(i.qty * i.ratio);
+                const sent = value(list, k);
+                const left = Math.round(total - sent);
+                return (
+                  <tr key={k} className={`${k === "qty2" ? "mat-sub" : ""} ${total > 0 && left === 0 ? "mat-done" : ""}`}>
+                    <td>{k === "qty" ? i.name : `${fmt(i.ratio)} ${i.unit2}/${i.unit}`}</td>
+                    <td>{k === "qty" ? i.unit : i.unit2}</td>
+                    <td>{fmt(total)}</td>
+                    <td>{fmt(sent)}</td>
+                    <td className={left < 0 ? "mat-over" : ""}>{left < 0 ? `Lebih ${fmt(-left)}` : fmt(left)}</td>
+                    {list.map((d) => <td key={d.id}>{show(value([d], k))}</td>)}
+                  </tr>
+                );
+              })}
+              {variants.length > 0 && [{ id: i.id, name: i.name, ratio: i.ratio }, ...variants].flatMap((v) =>
+                units.map((k) => (
+                  <tr key={v.id + k} className={`mat-part ${k === "qty2" ? "mat-sub" : ""}`}>
+                    <td>{k === "qty" ? `↳ ${v.name}` : `${fmt(v.ratio)} ${i.unit2}/${i.unit}`}</td>
+                    <td>{k === "qty" ? i.unit : i.unit2}</td>
+                    <td></td>
+                    <td>{fmt(sum(list, [v.id], k))}</td>
+                    <td></td>
+                    {list.map((d) => <td key={d.id}>{show(sum([d], [v.id], k))}</td>)}
+                  </tr>
+                )),
+              )}
+            </Fragment>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -155,7 +201,8 @@ function OrderForm({ order, onSaved, onClose }: { order?: Order; onSaved: (id: s
         <Field label="Tanggal PO" type="date" value={head.poDate} onChange={(poDate) => setHead({ ...head, poDate })} />
       </div>
       {items.map((i) => (
-        <div key={i.id} className="mat-item">
+        <Fragment key={i.id}>
+        <div className="mat-item">
           <Field label="Item" value={i.name} onChange={(name) => patch(i.id, { name })} />
           <Field label="Jumlah order" type="number" value={i.qty || ""} onChange={(v) => patch(i.id, { qty: Number(v) })} />
           <Field label="Unit" value={i.unit} onChange={(unit) => patch(i.id, { unit })} />
@@ -163,6 +210,18 @@ function OrderForm({ order, onSaved, onClose }: { order?: Order; onSaved: (id: s
           <Field label={`Isi per 1 ${i.unit}`} type="number" value={i.ratio || ""} onChange={(v) => patch(i.id, { ratio: Number(v) })} />
           <button className="btn btn-sm" disabled={items.length === 1} onClick={() => setItems(items.filter((x) => x.id !== i.id))}>Hapus</button>
         </div>
+        {(i.variants ?? []).map((v) => {
+          const edit = (p: Partial<typeof v>) => patch(i.id, { variants: i.variants!.map((x) => (x.id === v.id ? { ...x, ...p } : x)) });
+          return (
+            <div key={v.id} className="mat-item mat-variant">
+              <Field label="↳ Produk turunan" value={v.name} onChange={(name) => edit({ name })} />
+              <Field label={`Isi per 1 ${i.unit}`} type="number" value={v.ratio || ""} onChange={(n) => edit({ ratio: Number(n) })} />
+              <button className="btn btn-sm" onClick={() => confirm("Hapus produk turunan? Volumenya di surat jalan tidak akan dihitung lagi.") && patch(i.id, { variants: i.variants!.filter((x) => x.id !== v.id) })}>Hapus</button>
+            </div>
+          );
+        })}
+        <button className="btn btn-sm" onClick={() => patch(i.id, { variants: [...(i.variants ?? []), { id: crypto.randomUUID(), name: "", ratio: 0 }] })}>Tambah produk turunan</button>
+        </Fragment>
       ))}
       <button className="btn btn-sm" onClick={() => setItems([...items, blank()])}>Tambah item</button>
       <small>Jika hanya 1 unit, kosongkan “Isi per 1 unit”.</small>
@@ -204,7 +263,7 @@ function DeliveryForm({ order, onClose }: { order: Order; onClose: () => void })
         <Field label="Nomor surat jalan" value={sjNumber} onChange={setNumber} />
         <Field label="Tanggal surat jalan" type="date" value={sjDate} onChange={setDate} />
       </div>
-      {order.items.map((i) => (
+      {order.items.flatMap((item) => [item, ...(item.variants ?? []).map((v) => ({ ...item, ...v }))]).map((i) => (
         <div key={i.id} className="form-grid-2">
           <Field label={`${i.name} (${i.unit})`} type="number" value={vol[i.id]?.qty || ""} onChange={(v) => change(i, "qty", Number(v))} />
           {second(i) && <Field label={`${i.name} (${i.unit2})`} type="number" value={vol[i.id]?.qty2 || ""} onChange={(v) => change(i, "qty2", Number(v))} />}

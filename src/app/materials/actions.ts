@@ -19,6 +19,7 @@ const orderInput = z.object({
   items: z.array(z.object({
     id: z.uuid(), name: text("Nama item"), unit: text("Unit"), qty: num,
     unit2: z.string().trim().max(20), ratio: num,
+    variants: z.array(z.object({ id: z.uuid(), name: text("Nama produk turunan"), ratio: num })).optional(),
   })).min(1, "Minimal 1 item"),
 });
 
