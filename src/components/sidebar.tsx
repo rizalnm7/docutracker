@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -21,6 +22,7 @@ export function Sidebar({ user, active, onPeople, onTypes }: {
   onTypes?: () => void;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const isAdmin = user.role === "admin";
 
   async function logout() {
@@ -30,7 +32,13 @@ export function Sidebar({ user, active, onPeople, onTypes }: {
   }
 
   return (
-      <aside className="sidebar">
+    <>
+      <button className="menu-btn" aria-label="Buka menu" aria-expanded={open} onClick={() => setOpen(true)}>☰</button>
+      {open && <div className="menu-backdrop" onClick={() => setOpen(false)} />}
+      <aside
+        className={`sidebar ${open ? "open" : ""}`}
+        onClick={(e) => (e.target as Element).closest("a, button") && setOpen(false)}
+      >
         <div className="sidebar-header">
           <div className="sidebar-logo">
             <div className="sidebar-logo-dot" />
@@ -97,5 +105,6 @@ export function Sidebar({ user, active, onPeople, onTypes }: {
           </button>
         </div>
       </aside>
+    </>
   );
 }

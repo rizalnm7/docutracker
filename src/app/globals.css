@@ -518,3 +518,36 @@ thead th.sortable:hover { background: var(--bg); color: var(--text); }
 .mat-x { border: 0; background: none; color: var(--danger); cursor: pointer; margin-left: 6px; }
 .mat-modal { width: min(720px, 94vw); max-width: none; max-height: 90vh; overflow: auto; }
 .mat-item { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; align-items: end; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+
+/* ── Mobile. Semua aturan di bawah tidak memengaruhi desktop ── */
+.menu-btn, .menu-backdrop { display: none; }
+@media (max-width: 768px) {
+  .app-shell { height: 100dvh; }
+  .menu-btn { display: block; position: fixed; top: 10px; left: 10px; z-index: 20; width: 40px; height: 40px; font-size: 18px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+  .menu-backdrop { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); }
+  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; width: 260px; min-width: 0; visibility: hidden; transform: translateX(-100%); transition: transform .2s, visibility .2s; }
+  .sidebar.open { visibility: visible; transform: none; }
+  .sidebar-nav .nav-item { min-height: 44px; font-size: 14px; }
+  .main-content { min-width: 0; }
+  .topbar { height: auto; flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .topbar-left { padding-left: 50px; min-height: 40px; justify-content: center; }
+  .topbar-right { flex-wrap: wrap; width: 100%; }
+  .btn, .view-toggle-btn, .filter-chip { min-height: 38px; }
+  .stats-bar { display: flex; overflow-x: auto; flex-shrink: 0; padding: 10px 12px; }
+  .stat-card { flex: 0 0 104px; padding: 8px 12px; }
+  .filter-bar { flex-wrap: wrap; height: auto; padding: 8px 12px; }
+  .search-wrap, .mat-search { flex-basis: 100%; max-width: none; }
+  .table-container { min-height: 0; }
+  .table-container table:not(.mat-table) { min-width: 720px; }
+  .detail-panel:not(.hidden) { position: fixed; inset: 0; z-index: 30; width: 100%; min-width: 0; background: var(--surface); overflow-y: auto; }
+  .kanban-board { padding: 12px; }
+  .form-input, .form-select, .form-textarea, .search-input { font-size: 16px; }
+  .form-grid-2 { grid-template-columns: 1fr; }
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal, .mat-modal { width: 100%; max-width: none; max-height: 92dvh; overflow-y: auto; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .toast-container { left: 12px; right: 12px; bottom: 12px; }
+  .mat-head { padding: 10px 12px; gap: 8px; }
+  .mat-head select { max-width: none; width: 100%; }
+  .mat-table col:first-child { width: 130px !important; }
+  .mat-x { font-size: 18px; padding: 4px 8px; }
+}

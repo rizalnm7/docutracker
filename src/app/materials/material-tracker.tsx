@@ -6,7 +6,7 @@ import { formatDateShort } from "@/lib/format";
 import type { Delivery, MaterialItem, Order } from "@/lib/material-types";
 import { addDelivery, removeMaterial, saveOrder } from "./actions";
 
-const fmt = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+const fmt = (n: number) => n.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const round = (n: number) => Math.round(n * 100) / 100;
 const blank = (): MaterialItem => ({ id: crypto.randomUUID(), name: "", unit: "m²", qty: 0, unit2: "pcs", ratio: 0 });
 const second = (i: MaterialItem) => Boolean(i.unit2 && i.ratio);
