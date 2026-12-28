@@ -28,13 +28,13 @@ const SORT_KEYS: Record<SortCol, (d: DocRow) => string> = {
   updated_at: (d) => d.updatedAt || "",
 };
 
-const COLUMNS: { col: SortCol; label: string; width?: number }[] = [
-  { col: "doc_number", label: "No. dokumen", width: 140 },
+const COLUMNS: { col: SortCol; label: string; width?: number; hideOnMobile?: boolean }[] = [
+  { col: "doc_number", label: "No. dokumen", width: 140, hideOnMobile: true },
   { col: "title", label: "Judul" },
-  { col: "type", label: "Jenis", width: 110 },
+  { col: "type", label: "Jenis", width: 110, hideOnMobile: true },
   { col: "status", label: "Status", width: 105 },
-  { col: "holder", label: "Pemegang saat ini", width: 170 },
-  { col: "updated_at", label: "Diperbarui", width: 120 },
+  { col: "holder", label: "Pemegang saat ini", width: 170, hideOnMobile: true },
+  { col: "updated_at", label: "Diperbarui", width: 120, hideOnMobile: true },
 ];
 
 export function DocumentTracker({
@@ -285,7 +285,11 @@ export function DocumentTracker({
                 <table style={{ tableLayout: "fixed", width: "100%" }}>
                   <colgroup>
                     {COLUMNS.map((c) => (
-                      <col key={c.col} style={c.width ? { width: c.width } : undefined} />
+                      <col
+                        key={c.col}
+                        className={c.hideOnMobile ? "mobile-hide" : undefined}
+                        style={c.width ? { width: c.width } : undefined}
+                      />
                     ))}
                     <col style={{ width: 60 }} />
                   </colgroup>
@@ -294,6 +298,7 @@ export function DocumentTracker({
                       {COLUMNS.map((c) => (
                         <th
                           key={c.col}
+                          className={c.hideOnMobile ? "mobile-hide" : undefined}
                           onClick={() => toggleSort(c.col)}
                           style={{
                             cursor: "pointer",
@@ -335,18 +340,18 @@ export function DocumentTracker({
                           onClick={() => setSelectedId(d.id)}
                           className={selectedId === d.id ? "active-row" : ""}
                         >
-                          <td className="td-mono" style={{ whiteSpace: "nowrap" }}>
+                          <td className="td-mono mobile-hide" style={{ whiteSpace: "nowrap" }}>
                             {d.docNumber || "—"}
                           </td>
                           <td>{d.title}</td>
-                          <td style={{ whiteSpace: "nowrap" }}>{d.typeName || "—"}</td>
+                          <td className="mobile-hide" style={{ whiteSpace: "nowrap" }}>{d.typeName || "—"}</td>
                           <td style={{ whiteSpace: "nowrap" }}>
                             <Badge status={d.currentStatus} />
                           </td>
-                          <td style={{ whiteSpace: "nowrap" }}>
+                          <td className="mobile-hide" style={{ whiteSpace: "nowrap" }}>
                             {d.holder?.name || <span className="td-muted">—</span>}
                           </td>
-                          <td className="td-muted" style={{ whiteSpace: "nowrap" }}>
+                          <td className="td-muted mobile-hide" style={{ whiteSpace: "nowrap" }}>
                             {relativeTime(d.updatedAt)}
                           </td>
                           <td>
@@ -511,7 +516,7 @@ function StatCard({
   onClick: () => void;
 }) {
   return (
-    <div className={`stat-card ${active ? "stat-active" : ""}`} onClick={onClick}>
+    <div className={`stat-card ${value === 0 ? "stat-empty" : ""} ${active ? "stat-active" : ""}`} onClick={onClick}>
       <div className="stat-label">
         {dot && <span className={`stat-dot dot-${dot}`} />}
         {label}

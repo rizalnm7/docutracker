@@ -535,10 +535,12 @@ thead th.sortable:hover { background: var(--bg); color: var(--text); }
   .btn, .view-toggle-btn, .filter-chip { min-height: 38px; }
   .stats-bar { display: flex; overflow-x: auto; flex-shrink: 0; padding: 10px 12px; }
   .stat-card { flex: 0 0 104px; padding: 8px 12px; }
+  .stat-card.stat-empty { display: none; }
   .filter-bar { flex-wrap: wrap; height: auto; padding: 8px 12px; }
   .search-wrap, .mat-search { flex-basis: 100%; max-width: none; }
   .table-container { min-height: 0; }
-  .table-container table:not(.mat-table) { min-width: 720px; }
+  .table-container table:not(.mat-table) { min-width: 0; table-layout: auto !important; }
+  .table-container .mobile-hide { display: none; }
   .detail-panel:not(.hidden) { position: fixed; inset: 0; z-index: 30; width: 100%; min-width: 0; background: var(--surface); overflow-y: auto; }
   .kanban-board { padding: 12px; }
   .form-input, .form-select, .form-textarea, .search-input { font-size: 16px; }
