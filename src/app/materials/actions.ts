@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { materialDeliveries, materialOrders } from "@/db/material-schema";
+import { materialDeliveries, materialOrders, materialPhotos } from "@/db/material-schema";
 import { requireAdmin, requireUser, run } from "@/lib/guard";
 
 const text = (label: string) => z.string().trim().min(1, `${label} wajib diisi`).max(300);
@@ -45,9 +45,9 @@ export async function saveOrder(id: string | null, input: unknown) {
 export async function addDelivery(input: unknown) {
   return run(async () => {
     await requireUser();
-    await db.insert(materialDeliveries).values(deliveryInput.parse(input));
+    const [row] = await db.insert(materialDeliveries).values(deliveryInput.parse(input)).returning({ id: materialDeliveries.id });
     revalidatePath("/materials");
-    return null;
+    return row.id;
   });
 }
 
@@ -57,6 +57,20 @@ export async function removeMaterial(kind: "order" | "delivery", id: string) {
     const table = kind === "order" ? materialOrders : materialDeliveries;
     await db.delete(table).where(eq(table.id, z.uuid().parse(id)));
     revalidatePath("/materials");
+    return null;
+  });
+}
+
+export async function savePhoto(form: FormData) {
+  return run(async () => {
+    await requireUser();
+    const deliveryId = z.uuid().parse(form.get("deliveryId"));
+    const file = z.instanceof(Blob).refine((f) => f.size <= 900_000, "Foto terlalu besar").parse(form.get("photo"));
+    const data = Buffer.from(await file.arrayBuffer());
+    if (data[0] !== 0xff || data[1] !== 0xd8) throw new Error("File bukan gambar JPEG");
+    await db.insert(materialPhotos).values({ deliveryId, data })
+      .onConflictDoUpdate({ target: materialPhotos.deliveryId, set: { data, updatedAt: new Date() } });
+    revalidatePath("/materials", "layout");
     return null;
   });
 }

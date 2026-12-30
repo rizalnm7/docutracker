@@ -7,6 +7,7 @@ import { summarize } from "@/lib/material-calc";
 import { Sidebar } from "@/components/sidebar";
 import { formatDateShort } from "@/lib/format";
 import type { Delivery, MaterialItem, Order } from "@/lib/material-types";
+import { PhotoModal, uploadPhoto } from "./photo-modal";
 import { addDelivery, removeMaterial, saveOrder } from "./actions";
 
 const fmt = (n: number) => n.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -14,7 +15,8 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const blank = (): MaterialItem => ({ id: crypto.randomUUID(), name: "", unit: "m²", qty: 0, unit2: "pcs", ratio: 0 });
 const second = (i: MaterialItem) => Boolean(i.unit2 && i.ratio);
 
-export function OrderDetail({ user, order, list }: {
+export function OrderDetail({ user, order, list, photos }: {
+  photos: Record<string, number>;
   user: { name: string; role: string };
   order: Order;
   list: Delivery[];
@@ -22,6 +24,7 @@ export function OrderDetail({ user, order, list }: {
   const router = useRouter();
   const [modal, setModal] = useState<null | "edit" | "delivery">(null);
   const isAdmin = user.role === "admin";
+  const [viewing, setViewing] = useState<Delivery | null>(null);
   // Nama & unit setiap produk (termasuk turunan) untuk kartu surat jalan di mobile.
   const products = order.items.flatMap((i) => [i, ...(i.variants ?? []).map((v) => ({ ...i, ...v }))]);
 
@@ -83,13 +86,13 @@ export function OrderDetail({ user, order, list }: {
           {!list.length ? <p>Belum ada surat jalan. Klik “Catat surat jalan” saat kiriman datang.</p> : (
             <>
               <div className="po-recap">
-                <RecapTable order={order} list={list} isAdmin={isAdmin} onRemove={removeSj} />
+                <RecapTable order={order} list={list} isAdmin={isAdmin} onRemove={removeSj} photos={photos} onOpen={setViewing} />
               </div>
               <div className="po-sj">
                 {[...list].reverse().map((d) => (
                   <section key={d.id} className="po-card">
                     <header>
-                      <b>{d.sjNumber}</b><span>{formatDateShort(d.sjDate)}</span>
+                      <button className="sj-link" onClick={() => setViewing(d)}>{d.sjNumber} {photos[d.id] ? "📷" : "＋ foto"}</button><span>{formatDateShort(d.sjDate)}</span>
                     </header>
                     {products.filter((p) => d.lines[p.id]).map((p) => (
                       <p key={p.id}>{p.name}<strong>{fmt(d.lines[p.id].qty)} {p.unit}</strong>{second(p) && <small>{fmt(d.lines[p.id].qty2)} {p.unit2}</small>}</p>
@@ -103,12 +106,14 @@ export function OrderDetail({ user, order, list }: {
         </div>
       </div>
       {modal === "edit" && <OrderForm order={order} onSaved={() => router.refresh()} onClose={() => setModal(null)} />}
+      {viewing && <PhotoModal delivery={viewing} version={photos[viewing.id]} onClose={() => setViewing(null)} />}
       {modal === "delivery" && <DeliveryForm order={order} onClose={() => setModal(null)} />}
     </div>
   );
 }
 
-function RecapTable({ order, list, isAdmin, onRemove }: {
+function RecapTable({ order, list, isAdmin, onRemove, photos, onOpen }: {
+  photos: Record<string, number>; onOpen: (d: Delivery) => void;
   order: Order; list: Delivery[]; isAdmin: boolean; onRemove: (d: Delivery) => void;
 }) {
   // Jumlah satu surat jalan (atau semuanya) untuk beberapa produk sekaligus.
@@ -126,7 +131,8 @@ function RecapTable({ order, list, isAdmin, onRemove }: {
           <th>Item</th><th>Unit</th><th>Order</th><th>Terkirim</th><th>Sisa</th>
           {list.map((d) => (
             <th key={d.id}>
-              {formatDateShort(d.sjDate)}<br />{d.sjNumber}
+              {formatDateShort(d.sjDate)}<br />
+              <button className="sj-link" title="Lihat atau tambah foto" onClick={() => onOpen(d)}>{d.sjNumber} {photos[d.id] ? "📷" : "＋"}</button>
               {isAdmin && <button className="mat-x" aria-label={`Hapus surat jalan ${d.sjNumber}`} onClick={() => onRemove(d)}>×</button>}
             </th>
           ))}
@@ -261,6 +267,7 @@ export function OrderForm({ order, onSaved, onClose }: { order?: Order; onSaved:
 function DeliveryForm({ order, onClose }: { order: Order; onClose: () => void }) {
   const [sjNumber, setNumber] = useState("");
   const [sjDate, setDate] = useState("");
+  const [photo, setPhoto] = useState<File>();
   const [vol, setVol] = useState<Record<string, { qty: number; qty2: number }>>({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -281,8 +288,15 @@ function DeliveryForm({ order, onClose }: { order: Order; onClose: () => void })
     if (!Object.keys(lines).length) return setError("Isi volume minimal 1 item.");
     setSaving(true);
     const r = await addDelivery({ orderId: order.id, sjNumber, sjDate, lines });
-    setSaving(false);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) {
+      setSaving(false);
+      return setError(r.error);
+    }
+    // Surat jalan sudah tersimpan; foto yang gagal bisa ditambahkan menyusul.
+    if (photo) {
+      const sent = await uploadPhoto(r.data, photo).catch(() => null);
+      if (!sent?.ok) alert("Surat jalan tersimpan, tetapi foto gagal diunggah. Tambahkan lagi lewat nomor surat jalan.");
+    }
     onClose();
   }
 
@@ -292,6 +306,10 @@ function DeliveryForm({ order, onClose }: { order: Order; onClose: () => void })
         <Field label="Nomor surat jalan" value={sjNumber} onChange={setNumber} />
         <Field label="Tanggal surat jalan" type="date" value={sjDate} onChange={setDate} />
       </div>
+      <label className="form-group">
+        <span className="form-label">Foto surat jalan (opsional)</span>
+        <input className="form-input" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0])} />
+      </label>
       {order.items.flatMap((item) => [item, ...(item.variants ?? []).map((v) => ({ ...item, ...v }))]).map((i) => (
         <div key={i.id} className="form-grid-2">
           <Field label={`${i.name} (${i.unit})`} type="number" value={vol[i.id]?.qty || ""} onChange={(v) => change(i, "qty", Number(v))} />

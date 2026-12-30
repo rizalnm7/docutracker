@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
-import { materialDeliveries, materialOrders } from "@/db/material-schema";
+import { materialDeliveries, materialOrders, materialPhotos } from "@/db/material-schema";
 import { requireSession } from "@/lib/session";
 import { OrderDetail } from "../material-tracker";
 
@@ -18,5 +18,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       .orderBy(asc(materialDeliveries.sjDate), asc(materialDeliveries.sjNumber)),
   ]);
   if (!order) redirect("/materials");
-  return <OrderDetail user={{ name: user.name, role: user.role ?? "user" }} order={order} list={deliveries} />;
+  const photoRows = await db.select({ id: materialPhotos.deliveryId, updatedAt: materialPhotos.updatedAt }).from(materialPhotos)
+    .innerJoin(materialDeliveries, eq(materialPhotos.deliveryId, materialDeliveries.id))
+    .where(eq(materialDeliveries.orderId, id));
+  const photos = Object.fromEntries(photoRows.map((p) => [p.id, p.updatedAt.getTime()]));
+  return <OrderDetail user={{ name: user.name, role: user.role ?? "user" }} order={order} list={deliveries} photos={photos} />;
 }

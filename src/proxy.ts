@@ -3,7 +3,7 @@ import { getSessionCookie } from "better-auth/cookies";
 
 // Cek optimistis (hanya keberadaan cookie). Validasi sesi sebenarnya
 // dilakukan di server component / server action lewat getSession().
-const PUBLIC = ["/login", "/forgot-password", "/reset-password"];
+const PUBLIC = ["/login", "/register", "/forgot-password", "/reset-password"];
 
 export function proxy(request: NextRequest) {
   const hasCookie = getSessionCookie(request);

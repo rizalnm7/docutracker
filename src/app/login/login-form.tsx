@@ -85,6 +85,9 @@ export function LoginForm() {
           "Masuk"
         )}
       </button>
+      <Link href="/register" style={{ fontSize: 12, color: "var(--accent)", alignSelf: "center" }}>
+        Belum punya akun? Daftar
+      </Link>
     </form>
   );
 }
