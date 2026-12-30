@@ -7,6 +7,7 @@ import { summarize } from "@/lib/material-calc";
 import { Sidebar } from "@/components/sidebar";
 import { formatDateShort } from "@/lib/format";
 import type { Delivery, MaterialItem, Order } from "@/lib/material-types";
+import { exportRecapExcel, exportRecapPDF } from "@/components/export-recap";
 import { uploadPhoto } from "./photo-modal";
 import { addDelivery, removeMaterial, saveOrder, updateDelivery } from "./actions";
 
@@ -47,6 +48,8 @@ export function OrderDetail({ user, order, list, photos }: {
             <Link className="topbar-breadcrumb" href="/materials">← Daftar PO</Link>
           </div>
           <div className="topbar-right">
+            <button className="btn btn-sm" onClick={() => exportRecapExcel(order, list).catch(() => alert("Export Excel gagal."))}>Excel</button>
+            <button className="btn btn-sm" onClick={() => exportRecapPDF(order, list).catch(() => alert("Export PDF gagal."))}>PDF</button>
             <button className="btn btn-sm" onClick={() => setModal("edit")}>Edit PO</button>
             {isAdmin && <button className="btn btn-sm btn-danger" onClick={() => remove("order", order.id, "PO ini beserta surat jalannya")}>Hapus PO</button>}
             <button className="btn btn-primary btn-sm" onClick={() => setModal("delivery")}>Catat surat jalan</button>

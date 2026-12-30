@@ -607,3 +607,6 @@ thead th.sortable:hover { background: var(--bg); color: var(--text); }
 .sj-icon { display: inline-block; width: 13px; height: 13px; margin-left: 5px; vertical-align: -2px; color: var(--text-2); }
 .timeline-actions { display: flex; gap: 6px; margin-top: 6px; }
 .timeline-actions .btn { font-size: 11px; padding: 2px 10px; }
+
+/* Header semua tabel: tebal dan rata tengah */
+.main-content table thead th:nth-child(n), .main-content table thead th button { text-align: center; font-weight: 700; }
