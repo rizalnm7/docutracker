@@ -1,18 +1,20 @@
-import { asc, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { materialDeliveries, materialOrders } from "@/db/material-schema";
+import { orderProgress } from "@/lib/material-calc";
 import { requireSession } from "@/lib/session";
-import { MaterialTracker } from "./material-tracker";
+import { OrderList } from "./order-list";
 
 export const metadata = { title: "Material Tracker — DocTracker" };
 
 export default async function MaterialsPage() {
   const { user } = await requireSession();
   const [orders, deliveries] = await Promise.all([
-    db.select().from(materialOrders).orderBy(desc(materialOrders.poDate)),
-    db.select().from(materialDeliveries).orderBy(asc(materialDeliveries.sjDate), asc(materialDeliveries.sjNumber)),
+    db.select().from(materialOrders),
+    db.select().from(materialDeliveries),
   ]);
-  return (
-    <MaterialTracker user={{ name: user.name, role: user.role ?? "user" }} orders={orders} deliveries={deliveries} />
-  );
+  const rows = orders.map((o) => ({
+    id: o.id, poNumber: o.poNumber, supplier: o.supplier, project: o.project, poDate: o.poDate,
+    progress: orderProgress(o, deliveries.filter((d) => d.orderId === o.id)),
+  }));
+  return <OrderList user={{ name: user.name, role: user.role ?? "user" }} rows={rows} />;
 }

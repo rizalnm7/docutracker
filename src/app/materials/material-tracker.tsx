@@ -1,6 +1,9 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { summarize } from "@/lib/material-calc";
 import { Sidebar } from "@/components/sidebar";
 import { formatDateShort } from "@/lib/format";
 import type { Delivery, MaterialItem, Order } from "@/lib/material-types";
@@ -11,28 +14,24 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const blank = (): MaterialItem => ({ id: crypto.randomUUID(), name: "", unit: "m²", qty: 0, unit2: "pcs", ratio: 0 });
 const second = (i: MaterialItem) => Boolean(i.unit2 && i.ratio);
 
-export function MaterialTracker({ user, orders, deliveries }: {
+export function OrderDetail({ user, order, list }: {
   user: { name: string; role: string };
-  orders: Order[];
-  deliveries: Delivery[];
+  order: Order;
+  list: Delivery[];
 }) {
-  const [selected, setSelected] = useState("");
-  const [query, setQuery] = useState("");
-  const [modal, setModal] = useState<null | "new" | "edit" | "delivery">(null);
-  const q = query.trim().toLowerCase();
-  const found = orders.filter((o) =>
-    [o.poNumber, o.supplier, o.project, o.poDate, formatDateShort(o.poDate), o.poDate.split("-").reverse().join("/")]
-      .some((v) => v.toLowerCase().includes(q)),
-  );
-  const order = found.find((o) => o.id === selected) ?? found[0];
-  const list = deliveries.filter((d) => d.orderId === order?.id);
+  const router = useRouter();
+  const [modal, setModal] = useState<null | "edit" | "delivery">(null);
   const isAdmin = user.role === "admin";
+  // Nama & unit setiap produk (termasuk turunan) untuk kartu surat jalan di mobile.
+  const products = order.items.flatMap((i) => [i, ...(i.variants ?? []).map((v) => ({ ...i, ...v }))]);
 
   async function remove(kind: "order" | "delivery", id: string, label: string) {
     if (!confirm(`Hapus ${label}?`)) return;
     const r = await removeMaterial(kind, id);
-    if (!r.ok) alert(r.error);
+    if (!r.ok) return alert(r.error);
+    if (kind === "order") router.push("/materials");
   }
+  const removeSj = (d: Delivery) => remove("delivery", d.id, `surat jalan ${d.sjNumber}`);
 
   return (
     <div className="app-shell">
@@ -40,41 +39,71 @@ export function MaterialTracker({ user, orders, deliveries }: {
       <div className="main-content">
         <div className="topbar">
           <div className="topbar-left">
-            <span className="topbar-title">Material Tracker</span>
-            <span className="topbar-breadcrumb">{found.length} dari {orders.length} PO</span>
+            <span className="topbar-title">{order.poNumber}</span>
+            <Link className="topbar-breadcrumb" href="/materials">← Daftar PO</Link>
           </div>
           <div className="topbar-right">
-            <button className="btn btn-sm" onClick={() => setModal("new")}>PO baru</button>
-            {order && <button className="btn btn-primary btn-sm" onClick={() => setModal("delivery")}>Catat surat jalan</button>}
+            <button className="btn btn-sm" onClick={() => setModal("edit")}>Edit PO</button>
+            {isAdmin && <button className="btn btn-sm btn-danger" onClick={() => remove("order", order.id, "PO ini beserta surat jalannya")}>Hapus PO</button>}
+            <button className="btn btn-primary btn-sm" onClick={() => setModal("delivery")}>Catat surat jalan</button>
           </div>
         </div>
+        <div className="po-body">
+          <dl className="po-info">
+            <div><dt>Supplier</dt><dd>{order.supplier}</dd></div>
+            <div><dt>Nama Project</dt><dd>{order.project}</dd></div>
+            <div><dt>Tanggal PO</dt><dd>{formatDateShort(order.poDate)}</dd></div>
+            <div><dt>Surat Jalan</dt><dd>{list.length}</dd></div>
+          </dl>
 
-        <div className="mat-head">
-          <input className="form-input mat-search" type="search" aria-label="Cari PO" placeholder="Cari nomor PO, supplier, project, atau tanggal PO" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <h2 className="po-title">Ringkasan item</h2>
+          <div className="po-cards">
+            {order.items.map((i) => {
+              const x = summarize(i, list);
+              const state = x.left < 0 ? "over" : i.qty > 0 && x.left === 0 ? "done" : "";
+              const pcs = (n: number) => second(i) && <small>{fmt(round(n * i.ratio))} {i.unit2}</small>;
+              return (
+                <section key={i.id} className={`po-card ${state}`}>
+                  <header><b>{i.name}</b><span>{state === "over" ? "Lebih kirim" : state === "done" ? "Selesai" : `${x.percent}%`}</span></header>
+                  <div className={`bar ${state}`}><i style={{ width: `${x.percent}%` }} /></div>
+                  <div className="po-stats">
+                    <div>Order<strong>{fmt(i.qty)} {i.unit}</strong>{pcs(i.qty)}</div>
+                    <div>Terkirim<strong>{fmt(x.sent)} {i.unit}</strong>{pcs(x.sent)}</div>
+                    <div>{x.left < 0 ? "Lebih" : "Sisa"}<strong>{fmt(Math.abs(x.left))} {i.unit}</strong>{pcs(Math.abs(x.left))}</div>
+                  </div>
+                  {x.parts.length > 1 && x.parts.map((p) => (
+                    <p key={p.id}>↳ {p.name}: {fmt(p.qty)} {i.unit}{second(i) && ` · ${fmt(p.qty2)} ${i.unit2}`}</p>
+                  ))}
+                </section>
+              );
+            })}
+          </div>
+
+          <h2 className="po-title">Log surat jalan</h2>
+          {!list.length ? <p>Belum ada surat jalan. Klik “Catat surat jalan” saat kiriman datang.</p> : (
+            <>
+              <div className="po-recap">
+                <RecapTable order={order} list={list} isAdmin={isAdmin} onRemove={removeSj} />
+              </div>
+              <div className="po-sj">
+                {[...list].reverse().map((d) => (
+                  <section key={d.id} className="po-card">
+                    <header>
+                      <b>{d.sjNumber}</b><span>{formatDateShort(d.sjDate)}</span>
+                    </header>
+                    {products.filter((p) => d.lines[p.id]).map((p) => (
+                      <p key={p.id}>{p.name}<strong>{fmt(d.lines[p.id].qty)} {p.unit}</strong>{second(p) && <small>{fmt(d.lines[p.id].qty2)} {p.unit2}</small>}</p>
+                    ))}
+                    {isAdmin && <button className="btn btn-sm btn-danger" onClick={() => removeSj(d)}>Hapus</button>}
+                  </section>
+                ))}
+              </div>
+            </>
+          )}
         </div>
-
-        {!order ? (
-          <p className="mat-head">{orders.length ? "Tidak ada PO yang cocok dengan pencarian." : "Belum ada PO. Klik “PO baru” untuk mulai mencatat material."}</p>
-        ) : (
-          <>
-            <div className="mat-head">
-              <select className="form-select" aria-label="Pilih PO" value={order.id} onChange={(e) => setSelected(e.target.value)}>
-                {found.map((o) => <option key={o.id} value={o.id}>{o.poNumber} · {o.supplier} · {o.project}</option>)}
-              </select>
-              <div><b>{order.supplier}</b><br />{order.project}<br />{order.poNumber}, {formatDateShort(order.poDate)}</div>
-              <button className="btn btn-sm" onClick={() => setModal("edit")}>Edit PO</button>
-              {isAdmin && <button className="btn btn-sm btn-danger" onClick={() => remove("order", order.id, "PO ini beserta surat jalannya")}>Hapus PO</button>}
-            </div>
-            <div className="table-container">
-              <RecapTable order={order} list={list} isAdmin={isAdmin} onRemove={(d) => remove("delivery", d.id, `surat jalan ${d.sjNumber}`)} />
-            </div>
-          </>
-        )}
       </div>
-      {(modal === "new" || modal === "edit") && (
-        <OrderForm order={modal === "edit" ? order : undefined} onSaved={(id) => { setQuery(""); setSelected(id); }} onClose={() => setModal(null)} />
-      )}
-      {modal === "delivery" && order && <DeliveryForm order={order} onClose={() => setModal(null)} />}
+      {modal === "edit" && <OrderForm order={order} onSaved={() => router.refresh()} onClose={() => setModal(null)} />}
+      {modal === "delivery" && <DeliveryForm order={order} onClose={() => setModal(null)} />}
     </div>
   );
 }
@@ -174,7 +203,7 @@ function Field({ label, value, onChange, type = "text" }: { label: string; value
   );
 }
 
-function OrderForm({ order, onSaved, onClose }: { order?: Order; onSaved: (id: string) => void; onClose: () => void }) {
+export function OrderForm({ order, onSaved, onClose }: { order?: Order; onSaved: (id: string) => void; onClose: () => void }) {
   const [head, setHead] = useState({
     supplier: order?.supplier ?? "", project: order?.project ?? "", poNumber: order?.poNumber ?? "", poDate: order?.poDate ?? "",
   });

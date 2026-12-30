@@ -553,3 +553,50 @@ thead th.sortable:hover { background: var(--bg); color: var(--text); }
   .mat-table col:first-child { width: 130px !important; }
   .mat-x { font-size: 18px; padding: 4px 8px; }
 }
+
+/* ── Daftar PO & detail PO ── */
+.po-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.po-table th { position: sticky; top: 0; background: var(--bg); text-align: left; border-bottom: 1px solid var(--border-md); }
+.po-table th button { border: 0; background: none; font: 500 12px var(--font); color: var(--text-2); cursor: pointer; padding: 10px 16px; white-space: nowrap; }
+.po-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.po-table tbody tr { cursor: pointer; }
+.po-table tbody tr:hover td { background: var(--accent-bg); }
+.po-table a { color: var(--accent); font-weight: 500; }
+.bar { height: 6px; min-width: 90px; border-radius: 99px; background: var(--border); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--warning); }
+.bar.done i { background: var(--accent); }
+.bar.over i { background: var(--danger); }
+.po-body { flex: 1; overflow: auto; padding: 16px 20px 32px; font-size: 13px; }
+.po-info { display: flex; flex-wrap: wrap; gap: 12px 36px; }
+.po-info dt { font-size: 11px; color: var(--text-3); }
+.po-info dd { font-weight: 500; }
+.po-title { font-size: 13px; font-weight: 500; margin: 22px 0 10px; }
+.po-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.po-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.po-card.done { background: #DBEAFE; border-color: var(--accent-bd); }
+.po-card.over { border-color: var(--danger); }
+.po-card header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.po-card p { font-size: 12px; color: var(--text-2); margin-top: 8px; }
+.po-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; font-size: 11px; color: var(--text-2); }
+.po-stats strong, .po-stats small, .po-sj strong, .po-sj small { display: block; }
+.po-stats strong { color: var(--text); font-size: 13px; }
+.po-stats small, .po-sj small { font-size: 10px; font-style: italic; }
+.po-recap { overflow: auto; max-height: 70vh; border: 1px solid var(--border); border-radius: var(--radius); width: fit-content; max-width: 100%; }
+.po-recap thead th { background: var(--bg); }
+.po-sj { display: none; }
+@media (max-width: 768px) {
+  .po-body { padding: 12px; }
+  .po-cards { grid-template-columns: 1fr; }
+  .po-recap { display: none; }
+  .po-sj { display: grid; gap: 10px; }
+  .po-sj p { border-top: 1px solid var(--border); padding-top: 8px; }
+  .po-sj strong { color: var(--text); font-size: 14px; }
+  .po-sj .btn { margin-top: 8px; }
+  .table-container table.po-table { min-width: 0; display: block; }
+  .po-table thead, .po-table tbody { display: block; }
+  .po-table thead tr { display: flex; overflow-x: auto; }
+  .po-table tbody tr { display: grid; margin: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .po-table td { border: 0; padding: 4px 14px; }
+  .po-table td:first-child { padding-top: 12px; }
+  .po-table td:last-child { padding-bottom: 12px; }
+}
