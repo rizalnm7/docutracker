@@ -17,7 +17,7 @@ const navButton: React.CSSProperties = {
 
 export function Sidebar({ user, active, onPeople, onTypes }: {
   user: { name: string; role: string };
-  active: "documents" | "materials";
+  active: "documents" | "materials" | "rentals";
   onPeople?: () => void;
   onTypes?: () => void;
 }) {
@@ -68,6 +68,14 @@ export function Sidebar({ user, active, onPeople, onTypes }: {
               <path d="M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6" />
             </svg>
             Material Tracker
+          </Link>
+          <Link className={`nav-item ${active === "rentals" ? "active" : ""}`} href="/rentals">
+            <svg className="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M1.5 4h8v7h-8zM9.5 6.5H13l1.5 2V11h-5" />
+              <circle cx="4.5" cy="12" r="1.5" />
+              <circle cx="11.5" cy="12" r="1.5" />
+            </svg>
+            Rent Tracker
           </Link>
           <div className="nav-section-label" style={{ marginTop: 12 }}>
             Pengaturan

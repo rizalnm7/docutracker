@@ -210,7 +210,7 @@ function RecapTable({ order, list, photos, onOpen }: {
   );
 }
 
-function Modal({ title, error, saving, onClose, onSave, onDelete, children }: {
+export function Modal({ title, error, saving, onClose, onSave, onDelete, children }: {
   onDelete?: () => void;
   title: string; error: string; saving: boolean; onClose: () => void; onSave: () => void; children: React.ReactNode;
 }) {
@@ -229,11 +229,11 @@ function Modal({ title, error, saving, onClose, onSave, onDelete, children }: {
   );
 }
 
-function Field({ label, value, onChange, type = "text" }: { label: string; value: string | number; onChange: (v: string) => void; type?: string }) {
+export function Field({ label, value, onChange, type = "text", list }: { label: string; value: string | number; onChange: (v: string) => void; type?: string; list?: string }) {
   return (
     <label className="form-group">
       <span className="form-label">{label}</span>
-      <input className="form-input" type={type} step="any" min="0" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input className="form-input" type={type} list={list} step={type === "number" ? "any" : undefined} min={type === "number" ? "0" : undefined} value={value} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }

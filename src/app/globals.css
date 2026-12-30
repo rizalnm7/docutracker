@@ -610,3 +610,22 @@ thead th.sortable:hover { background: var(--bg); color: var(--text); }
 
 /* Header semua tabel: tebal dan rata tengah */
 .main-content table thead th:nth-child(n), .main-content table thead th button { text-align: center; font-weight: 700; }
+
+/* ── Rent Tracker ── */
+.rent-recap { width: auto; }
+.rent-table { font-size: 12px; }
+.rent-table th, .rent-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; text-align: center; }
+.rent-table td { background: var(--surface); }
+.rent-table tbody tr:hover td { background: var(--accent-bg); }
+.rent-table td:last-child { white-space: normal; min-width: 120px; text-align: left; }
+.rent-fields { border: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.rent-plates { display: flex; flex-wrap: wrap; gap: 6px; }
+.rent-add { display: flex; gap: 8px; }
+.rent-times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.rent-sum { font-size: 14px; }
+.rent-row { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; border-top: 1px solid var(--border); padding: 10px 0 4px; cursor: pointer; font-size: 13px; }
+.rent-row small { grid-column: 1 / -1; color: var(--text-2); font-size: 11px; }
+@media (max-width: 768px) {
+  .rent-times { grid-template-columns: 1fr 1fr; }
+  .po-body > .po-recap.rent-recap { display: none; }
+}
