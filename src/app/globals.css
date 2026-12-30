@@ -601,5 +601,7 @@ thead th.sortable:hover { background: var(--bg); color: var(--text); }
   .po-table td:last-child { padding-bottom: 12px; }
 }
 
-.sj-link { border: 0; background: none; padding: 2px 0; font: 500 inherit var(--font); color: var(--accent); cursor: pointer; text-decoration: underline; }
+.sj-open { cursor: pointer; }
+.mat-table th.sj-open:hover, .po-card.sj-open:active { background: var(--accent-bg); }
 .sj-photo { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
+.sj-icon { display: inline-block; width: 13px; height: 13px; margin-left: 5px; vertical-align: -2px; color: var(--text-2); }

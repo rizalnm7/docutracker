@@ -7,8 +7,8 @@ import { summarize } from "@/lib/material-calc";
 import { Sidebar } from "@/components/sidebar";
 import { formatDateShort } from "@/lib/format";
 import type { Delivery, MaterialItem, Order } from "@/lib/material-types";
-import { PhotoModal, uploadPhoto } from "./photo-modal";
-import { addDelivery, removeMaterial, saveOrder } from "./actions";
+import { uploadPhoto } from "./photo-modal";
+import { addDelivery, removeMaterial, saveOrder, updateDelivery } from "./actions";
 
 const fmt = (n: number) => n.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -29,10 +29,11 @@ export function OrderDetail({ user, order, list, photos }: {
   const products = order.items.flatMap((i) => [i, ...(i.variants ?? []).map((v) => ({ ...i, ...v }))]);
 
   async function remove(kind: "order" | "delivery", id: string, label: string) {
-    if (!confirm(`Hapus ${label}?`)) return;
+    if (!confirm(`Hapus ${label}?`)) return false;
     const r = await removeMaterial(kind, id);
-    if (!r.ok) return alert(r.error);
+    if (!r.ok) { alert(r.error); return false; }
     if (kind === "order") router.push("/materials");
+    return true;
   }
   const removeSj = (d: Delivery) => remove("delivery", d.id, `surat jalan ${d.sjNumber}`);
 
@@ -86,18 +87,18 @@ export function OrderDetail({ user, order, list, photos }: {
           {!list.length ? <p>Belum ada surat jalan. Klik “Catat surat jalan” saat kiriman datang.</p> : (
             <>
               <div className="po-recap">
-                <RecapTable order={order} list={list} isAdmin={isAdmin} onRemove={removeSj} photos={photos} onOpen={setViewing} />
+                <RecapTable order={order} list={list} photos={photos} onOpen={setViewing} />
               </div>
               <div className="po-sj">
                 {[...list].reverse().map((d) => (
-                  <section key={d.id} className="po-card">
+                  <section key={d.id} className="po-card sj-open" {...openable(() => setViewing(d), d.sjNumber)}>
                     <header>
-                      <button className="sj-link" onClick={() => setViewing(d)}>{d.sjNumber} {photos[d.id] ? "📷" : "＋ foto"}</button><span>{formatDateShort(d.sjDate)}</span>
+                      <b>{d.sjNumber}{photos[d.id] && <PhotoIcon />}</b><span>{formatDateShort(d.sjDate)}</span>
                     </header>
                     {products.filter((p) => d.lines[p.id]).map((p) => (
                       <p key={p.id}>{p.name}<strong>{fmt(d.lines[p.id].qty)} {p.unit}</strong>{second(p) && <small>{fmt(d.lines[p.id].qty2)} {p.unit2}</small>}</p>
                     ))}
-                    {isAdmin && <button className="btn btn-sm btn-danger" onClick={() => removeSj(d)}>Hapus</button>}
+                    
                   </section>
                 ))}
               </div>
@@ -106,15 +107,40 @@ export function OrderDetail({ user, order, list, photos }: {
         </div>
       </div>
       {modal === "edit" && <OrderForm order={order} onSaved={() => router.refresh()} onClose={() => setModal(null)} />}
-      {viewing && <PhotoModal delivery={viewing} version={photos[viewing.id]} onClose={() => setViewing(null)} />}
+      {viewing && (
+        <DeliveryForm
+          order={order}
+          delivery={viewing}
+          version={photos[viewing.id]}
+          onDelete={isAdmin ? () => { removeSj(viewing).then((ok) => ok && setViewing(null)); } : undefined}
+          onClose={() => setViewing(null)}
+        />
+      )}
       {modal === "delivery" && <DeliveryForm order={order} onClose={() => setModal(null)} />}
     </div>
   );
 }
 
-function RecapTable({ order, list, isAdmin, onRemove, photos, onOpen }: {
+const PhotoIcon = () => (
+  <svg className="sj-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" role="img" aria-label="Ada foto">
+    <path d="M2 5h3l1-2h4l1 2h3v8H2z" />
+    <circle cx="8" cy="9" r="2.25" />
+  </svg>
+);
+
+const openable = (open: () => void, sj: string) => ({
+  role: "button",
+  tabIndex: 0,
+  title: `Edit, foto, atau hapus surat jalan ${sj}`,
+  onClick: open,
+  onKeyDown: (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+  },
+});
+
+function RecapTable({ order, list, photos, onOpen }: {
   photos: Record<string, number>; onOpen: (d: Delivery) => void;
-  order: Order; list: Delivery[]; isAdmin: boolean; onRemove: (d: Delivery) => void;
+  order: Order; list: Delivery[];
 }) {
   // Jumlah satu surat jalan (atau semuanya) untuk beberapa produk sekaligus.
   const sum = (ds: Delivery[], ids: string[], k: "qty" | "qty2") =>
@@ -130,10 +156,8 @@ function RecapTable({ order, list, isAdmin, onRemove, photos, onOpen }: {
         <tr>
           <th>Item</th><th>Unit</th><th>Order</th><th>Terkirim</th><th>Sisa</th>
           {list.map((d) => (
-            <th key={d.id}>
-              {formatDateShort(d.sjDate)}<br />
-              <button className="sj-link" title="Lihat atau tambah foto" onClick={() => onOpen(d)}>{d.sjNumber} {photos[d.id] ? "📷" : "＋"}</button>
-              {isAdmin && <button className="mat-x" aria-label={`Hapus surat jalan ${d.sjNumber}`} onClick={() => onRemove(d)}>×</button>}
+            <th key={d.id} className="sj-open" {...openable(() => onOpen(d), d.sjNumber)}>
+              {formatDateShort(d.sjDate)}<br />{d.sjNumber}{photos[d.id] && <PhotoIcon />}
             </th>
           ))}
         </tr>
@@ -183,7 +207,8 @@ function RecapTable({ order, list, isAdmin, onRemove, photos, onOpen }: {
   );
 }
 
-function Modal({ title, error, saving, onClose, onSave, children }: {
+function Modal({ title, error, saving, onClose, onSave, onDelete, children }: {
+  onDelete?: () => void;
   title: string; error: string; saving: boolean; onClose: () => void; onSave: () => void; children: React.ReactNode;
 }) {
   return (
@@ -192,6 +217,7 @@ function Modal({ title, error, saving, onClose, onSave, children }: {
         <div className="modal-header"><span className="modal-title">{title}</span></div>
         <div className="modal-body">{error && <div className="login-error show">{error}</div>}{children}</div>
         <div className="modal-footer">
+          {onDelete && <button className="btn btn-danger" style={{ marginRight: "auto" }} onClick={onDelete}>Hapus</button>}
           <button className="btn" onClick={onClose}>Batal</button>
           <button className="btn btn-primary" disabled={saving} onClick={onSave}>{saving ? "Menyimpan..." : "Simpan"}</button>
         </div>
@@ -264,11 +290,13 @@ export function OrderForm({ order, onSaved, onClose }: { order?: Order; onSaved:
   );
 }
 
-function DeliveryForm({ order, onClose }: { order: Order; onClose: () => void }) {
-  const [sjNumber, setNumber] = useState("");
-  const [sjDate, setDate] = useState("");
+function DeliveryForm({ order, delivery, version, onDelete, onClose }: {
+  order: Order; delivery?: Delivery; version?: number; onDelete?: () => void; onClose: () => void;
+}) {
+  const [sjNumber, setNumber] = useState(delivery?.sjNumber ?? "");
+  const [sjDate, setDate] = useState(delivery?.sjDate ?? "");
   const [photo, setPhoto] = useState<File>();
-  const [vol, setVol] = useState<Record<string, { qty: number; qty2: number }>>({});
+  const [vol, setVol] = useState<Record<string, { qty: number; qty2: number }>>(delivery?.lines ?? {});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -287,7 +315,8 @@ function DeliveryForm({ order, onClose }: { order: Order; onClose: () => void })
     const lines = Object.fromEntries(Object.entries(vol).filter(([, v]) => v.qty || v.qty2));
     if (!Object.keys(lines).length) return setError("Isi volume minimal 1 item.");
     setSaving(true);
-    const r = await addDelivery({ orderId: order.id, sjNumber, sjDate, lines });
+    const input = { orderId: order.id, sjNumber, sjDate, lines };
+    const r = delivery ? await updateDelivery(delivery.id, input) : await addDelivery(input);
     if (!r.ok) {
       setSaving(false);
       return setError(r.error);
@@ -295,19 +324,25 @@ function DeliveryForm({ order, onClose }: { order: Order; onClose: () => void })
     // Surat jalan sudah tersimpan; foto yang gagal bisa ditambahkan menyusul.
     if (photo) {
       const sent = await uploadPhoto(r.data, photo).catch(() => null);
-      if (!sent?.ok) alert("Surat jalan tersimpan, tetapi foto gagal diunggah. Tambahkan lagi lewat nomor surat jalan.");
+      if (!sent?.ok) alert("Surat jalan tersimpan, tetapi foto gagal diunggah. Tambahkan lagi lewat kolom surat jalannya.");
     }
     onClose();
   }
 
   return (
-    <Modal title={`Surat jalan untuk ${order.poNumber}`} error={error} saving={saving} onClose={onClose} onSave={save}>
+    <Modal title={delivery ? `Surat jalan ${delivery.sjNumber}` : `Surat jalan untuk ${order.poNumber}`} onDelete={onDelete} error={error} saving={saving} onClose={onClose} onSave={save}>
       <div className="form-grid-2">
         <Field label="Nomor surat jalan" value={sjNumber} onChange={setNumber} />
         <Field label="Tanggal surat jalan" type="date" value={sjDate} onChange={setDate} />
       </div>
+      {delivery && version && (
+        <a href={`/materials/photo/${delivery.id}?v=${version}`} target="_blank" rel="noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sj-photo" src={`/materials/photo/${delivery.id}?v=${version}`} alt={`Foto surat jalan ${delivery.sjNumber}`} />
+        </a>
+      )}
       <label className="form-group">
-        <span className="form-label">Foto surat jalan (opsional)</span>
+        <span className="form-label">{version ? "Ganti foto" : "Foto surat jalan (opsional)"}</span>
         <input className="form-input" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0])} />
       </label>
       {order.items.flatMap((item) => [item, ...(item.variants ?? []).map((v) => ({ ...item, ...v }))]).map((i) => (

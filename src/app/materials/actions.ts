@@ -74,3 +74,14 @@ export async function savePhoto(form: FormData) {
     return null;
   });
 }
+
+export async function updateDelivery(id: string, input: unknown) {
+  return run(async () => {
+    await requireUser();
+    const deliveryId = z.uuid().parse(id);
+    const { sjNumber, sjDate, lines } = deliveryInput.parse(input);
+    await db.update(materialDeliveries).set({ sjNumber, sjDate, lines }).where(eq(materialDeliveries.id, deliveryId));
+    revalidatePath("/materials", "layout");
+    return deliveryId;
+  });
+}
