@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { deleteDocument, getHistory } from "@/app/actions";
+import { deleteHistory, deleteDocument, getHistory } from "@/app/actions";
 import { STATUSES } from "@/lib/constants";
 import { formatDate, formatDateShort, relativeTime } from "@/lib/format";
 import type { DocRow, DocType, HistoryRow, Person } from "@/lib/types";
 import { exportExcel, exportPDF } from "./export";
+import { HistoryModal } from "./history-modal";
 import { DocModal, DocTypeModal, PeopleModal, StatusModal } from "./modals";
 import { Sidebar } from "./sidebar";
 import { Badge, ICON, Icon, Toasts, type ToastItem } from "./ui";
@@ -69,6 +70,7 @@ export function DocumentTracker({
     rows: HistoryRow[];
   } | null>(null);
   const [historyKey, setHistoryKey] = useState(0);
+  const [editing, setEditing] = useState<{ docId: string; row: HistoryRow } | null>(null);
   const toastId = useRef(0);
   const exportRef = useRef<HTMLDivElement>(null);
 
@@ -181,6 +183,14 @@ export function DocumentTracker({
       notify("Dokumen dihapus.", "success");
       setSelectedId(null);
     } else notify(r.error, "error");
+  }
+
+  async function handleDeleteHistory(row: HistoryRow) {
+    if (!confirm(`Hapus sirkulasi tanggal ${formatDate(row.changedAt)}?`)) return;
+    const r = await deleteHistory(row.id);
+    if (!r.ok) return notify(r.error, "error");
+    setHistoryKey((k) => k + 1);
+    notify("Sirkulasi dihapus.", "success");
   }
 
   const closeModal = useCallback(() => setModal(null), []);
@@ -382,6 +392,8 @@ export function DocumentTracker({
                   onStatus={() => setModal({ kind: "status", doc: selected })}
                   onEdit={() => setModal({ kind: "doc", doc: selected })}
                   onDelete={() => handleDelete(selected)}
+                  onEditHistory={(row) => setEditing({ docId: selected.id, row })}
+                  onDeleteHistory={handleDeleteHistory}
                 />
               )}
             </div>
@@ -460,6 +472,19 @@ export function DocumentTracker({
             if (modal.doc && modal.doc.id === selectedId) setHistoryKey((k) => k + 1);
           }}
           notify={notify}
+        />
+      )}
+      {editing && (
+        <HistoryModal
+          documentId={editing.docId}
+          row={editing.row}
+          people={people}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            setHistoryKey((k) => k + 1);
+            notify("Sirkulasi diperbarui.", "success");
+          }}
         />
       )}
       {modal?.kind === "status" && (
@@ -555,7 +580,11 @@ function DetailPanel({
   onStatus,
   onEdit,
   onDelete,
+  onEditHistory,
+  onDeleteHistory,
 }: {
+  onEditHistory: (row: HistoryRow) => void;
+  onDeleteHistory: (row: HistoryRow) => void;
   doc: DocRow;
   timeline: HistoryRow[] | null;
   isAdmin: boolean;
@@ -624,6 +653,12 @@ function DetailPanel({
                         &ldquo;{h.notes}&rdquo;
                       </div>
                     )}
+                    <div className="timeline-actions">
+                      <button className="btn btn-sm" onClick={() => onEditHistory(h)}>Edit</button>
+                      {isAdmin && timeline.length > 1 && (
+                        <button className="btn btn-sm btn-danger" onClick={() => onDeleteHistory(h)}>Hapus</button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

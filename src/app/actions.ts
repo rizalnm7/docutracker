@@ -222,3 +222,38 @@ export async function deleteDocType(id: string) {
     revalidatePath("/");
   });
 }
+
+export async function updateHistory(id: string, input: unknown) {
+  return run(async () => {
+    await requireUser();
+    const historyId = z.uuid().parse(id);
+    const v = statusInput.parse(input);
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(documentStatusHistory)
+        .set({ status: v.status, holderId: v.holderId, notes: v.notes, changedAt: new Date(v.changedAt) })
+        .where(eq(documentStatusHistory.id, historyId))
+        .returning({ documentId: documentStatusHistory.documentId });
+      if (!row) throw new AuthError("Riwayat tidak ditemukan.");
+      await syncCurrent(tx, row.documentId);
+    });
+    revalidatePath("/");
+  });
+}
+
+export async function deleteHistory(id: string) {
+  return run(async () => {
+    await requireAdmin();
+    const historyId = z.uuid().parse(id);
+    await db.transaction(async (tx) => {
+      const [row] = await tx.select().from(documentStatusHistory).where(eq(documentStatusHistory.id, historyId));
+      if (!row) throw new AuthError("Riwayat tidak ditemukan.");
+      const all = await tx.select({ id: documentStatusHistory.id }).from(documentStatusHistory)
+        .where(eq(documentStatusHistory.documentId, row.documentId));
+      if (all.length === 1) throw new AuthError("Riwayat terakhir tidak bisa dihapus. Edit saja, atau hapus dokumennya.");
+      await tx.delete(documentStatusHistory).where(eq(documentStatusHistory.id, historyId));
+      await syncCurrent(tx, row.documentId);
+    });
+    revalidatePath("/");
+  });
+}

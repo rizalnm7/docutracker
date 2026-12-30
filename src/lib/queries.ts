@@ -85,6 +85,7 @@ export async function listHistory(documentId: string): Promise<HistoryRow[]> {
       status: documentStatusHistory.status,
       changedAt: documentStatusHistory.changedAt,
       notes: documentStatusHistory.notes,
+      holderId: documentStatusHistory.holderId,
       holderName: people.name,
       holderPosition: people.position,
       authorName: user.name,

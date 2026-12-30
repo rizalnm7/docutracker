@@ -35,6 +35,7 @@ export type HistoryRow = {
   id: string;
   status: string;
   changedAt: string; // ISO
+  holderId: string | null;
   notes: string | null;
   holderName: string | null;
   holderPosition: string | null;
