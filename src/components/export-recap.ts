@@ -1,3 +1,4 @@
+import { MARGIN, pdfFooter, pdfHeader } from "./pdf-common";
 import { formatDateShort } from "@/lib/format";
 import { summarize } from "@/lib/material-calc";
 import type { Delivery, Order } from "@/lib/material-types";
@@ -45,36 +46,62 @@ export async function exportRecapPDF(order: Order, list: Delivery[]) {
   const doc = new jsPDF({ format: "a4", orientation: "landscape" });
   const width = doc.internal.pageSize.getWidth();
   const height = doc.internal.pageSize.getHeight();
-  doc.setFontSize(14).setFont("helvetica", "bold").text("Rekapitulasi Surat Jalan", 14, 14);
-  doc.setFontSize(9).setFont("helvetica", "normal");
-  info(order).forEach(([k, v], n) => doc.text(`${k}: ${v}`, 14, 21 + n * 5));
+  const head = headers(list);
+  const body = rows(order, list).map((r) => r.map((c) => (typeof c === "number" ? fmt(c) : c)));
+  // Baris unit ke-2 = label diawali angka "isi per unit"; baris pertama item = nama itemnya.
+  const isSecond = (label: string) => order.items.some((i) =>
+    [i.ratio, ...(i.variants ?? []).map((v) => v.ratio)].some((r) => label.trim() === `${fmt(r)} ${i.unit2}/${i.unit}`));
+  const names = new Set(order.items.map((i) => i.name));
+
   let end = 0;
-  autoTable(doc, {
-    startY: 42,
-    margin: { left: 14, right: 14, bottom: 18 },
-    theme: "grid",
-    head: [headers(list)],
-    body: rows(order, list).map((r) => r.map((c) => (typeof c === "number" ? fmt(c) : c))),
-    styles: { fontSize: 7.5, halign: "right", lineColor: 180 },
-    headStyles: { fillColor: [235, 235, 235], textColor: 20, fontStyle: "bold", halign: "center", valign: "middle" },
-    columnStyles: { 0: { halign: "left", cellWidth: 45 }, 1: { halign: "center", cellWidth: 14 }, 2: { cellWidth: 22 }, 3: { cellWidth: 22 }, 4: { cellWidth: 22 } },
-    horizontalPageBreak: true,
-    horizontalPageBreakRepeat: [0, 1, 2, 3, 4],
-    didDrawPage: (data) => { end = data.cursor?.y ?? end; },
-  });
+  // Maksimal 6 surat jalan per halaman; lebar kolomnya dibagi rata agar tabel selalu selebar margin.
+  for (let start = 0; start === 0 || start < list.length; start += 6) {
+    if (start) doc.addPage();
+    const count = Math.min(6, list.length - start);
+    const pick = <T,>(r: T[]) => [...r.slice(0, 5), ...r.slice(5 + start, 5 + start + count)];
+    const top = pdfHeader(doc, ["REKAPITULASI SURAT JALAN"], info(order).map(([k, v]) => [k.toUpperCase(), v]));
+    autoTable(doc, {
+      startY: top,
+      margin: { top: MARGIN, left: MARGIN, right: MARGIN, bottom: MARGIN + 6 },
+      theme: "grid",
+      tableLineColor: 185,
+      tableLineWidth: 0.1,
+      head: [pick(head)],
+      body: body.map(pick),
+      styles: { fontSize: 8.5, halign: "right", lineColor: 185, lineWidth: 0.1, textColor: 20 },
+      headStyles: { fillColor: [235, 235, 235], fontStyle: "bold", halign: "center", valign: "middle", fontSize: 8 },
+      columnStyles: {
+        0: { halign: "left", cellWidth: count ? 46 : "auto" }, 1: { halign: "center", cellWidth: 14 },
+        2: { cellWidth: 22 }, 3: { cellWidth: 22 }, 4: { cellWidth: 22 },
+        ...Object.fromEntries(Array.from({ length: count }, (_, n) => [5 + n, { cellWidth: (width - MARGIN * 2 - 126) / count }])),
+      },
+      didParseCell: (data) => {
+        if (data.section !== "body") return;
+        const label = String((data.row.raw as string[])[0]);
+        if (isSecond(label)) {
+          // Unit ke-2: kecil, abu-abu, tanpa garis pemisah dari unit utama.
+          Object.assign(data.cell.styles, { fontSize: 6, textColor: 125, fontStyle: "italic", cellPadding: { top: 0, bottom: 1, left: 1.8, right: 1.8 } });
+          data.cell.styles.lineWidth = { top: 0, bottom: 0, left: 0.1, right: 0.1 };
+        } else if (names.has(label) && data.column.index < 5) {
+          data.cell.styles.fontStyle = "bold";
+        }
+      },
+      didDrawCell: (data) => {
+        if (data.section !== "body" || !names.has(String((data.row.raw as string[])[0]))) return;
+        // Garis tebal hanya sebagai pembeda antar item.
+        const { x, y, width: w } = data.cell;
+        doc.setDrawColor(60).setLineWidth(0.5).line(x, y, x + w, y);
+      },
+      didDrawPage: (data) => { end = data.cursor?.y ?? end; },
+    });
+  }
 
   // Kolom tanda tangan di bawah rekap; pindah halaman jika tidak muat.
-  if (end + 48 > height - 14) { doc.addPage(); end = 14; }
-  const x = width - 48;
-  doc.setFontSize(10).text("Mengetahui,", x, end + 12, { align: "center" });
-  doc.text("(.......................................)", x, end + 40, { align: "center" });
-
-  const stamp = new Date().toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" });
-  const pages = doc.getNumberOfPages();
-  for (let n = 1; n <= pages; n++) {
-    doc.setPage(n);
-    doc.setFontSize(8).text(`Diexport pada ${stamp}`, width / 2, height - 8, { align: "center" });
-    doc.text(`Halaman ${n} dari ${pages}`, width - 14, height - 8, { align: "right" });
-  }
+  if (end + 42 > height - MARGIN - 6) { doc.addPage(); end = MARGIN; }
+  const x = width - MARGIN - 32;
+  doc.setFont("helvetica", "normal").setFontSize(10);
+  doc.text("Mengetahui,", x, end + 10, { align: "center" });
+  doc.text("(.......................................)", x, end + 36, { align: "center" });
+  pdfFooter(doc);
   doc.save(`${fileName(order)}.pdf`);
 }

@@ -1,4 +1,5 @@
 import type { CellInput } from "jspdf-autotable";
+import { MARGIN, pdfFooter, pdfHeader } from "./pdf-common";
 import { formatDateShort } from "@/lib/format";
 import { clock, groups, num, restLabel, workHours, type RentalEntry, type RentalProject } from "@/lib/rental-calc";
 
@@ -11,21 +12,10 @@ export async function exportRentalPDF(project: RentalProject, list: RentalEntry[
 
   groups(list).forEach((g, index) => {
     if (index) doc.addPage();
-    doc.setFont("helvetica", "bold").setFontSize(13).text(project.name.toUpperCase(), width / 2, 16, { align: "center" });
-    doc.setFontSize(11).text("DATA SEWA ALAT", width / 2, 22, { align: "center" });
-
-    doc.setFontSize(9);
-    let y = 32;
-    for (const [label, value] of [
+    const top = pdfHeader(doc, [project.name.toUpperCase(), "DATA SEWA ALAT"], [
       ["NO. SPK", project.spkNumber], ["JENIS ALAT", g.equipment], ["LOKASI", project.location],
       ["PEKERJAAN", project.work], ["KONTRAKTOR", g.contractor],
-    ]) {
-      const lines: string[] = doc.setFont("helvetica", "normal").splitTextToSize(value.toUpperCase(), width - 58);
-      doc.setFont("helvetica", "bold").text(label, 14, y);
-      doc.setFont("helvetica", "normal").text(":", 41, y);
-      doc.text(lines, 44, y);
-      y += 5 * lines.length;
-    }
+    ].map(([label, value]) => [label, value.toUpperCase()]));
 
     // Nomor urut per tanggal; jika ada plat, tiap unit mendapat barisnya sendiri di bawah tanggal.
     const byPlate = g.plates.length > 0;
@@ -39,8 +29,8 @@ export async function exportRentalPDF(project: RentalProject, list: RentalEntry[
     const head = ["No", "Tanggal", ...(byPlate ? ["Plat Nomor"] : []), "Mulai Jam", "Istirahat", "Selesai Jam", "Jumlah Jam", "Jumlah Hari"];
 
     autoTable(doc, {
-      startY: y + 2,
-      margin: { left: 14, right: 14, top: 14, bottom: 18 },
+      startY: top,
+      margin: { left: MARGIN, right: MARGIN, top: MARGIN, bottom: MARGIN + 6 },
       theme: "grid",
       head: [head],
       body,
@@ -55,21 +45,14 @@ export async function exportRentalPDF(project: RentalProject, list: RentalEntry[
 
     // Tanda tangan; pindah halaman jika tidak muat.
     let end = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
-    if (end + 45 > height - 14) { doc.addPage(); end = 14; }
+    if (end + 45 > height - MARGIN - 6) { doc.addPage(); end = MARGIN; }
     doc.setFont("helvetica", "normal").setFontSize(10);
-    doc.text("Kontraktor", 45, end + 12, { align: "center" });
-    doc.text("(.......................................)", 45, end + 38, { align: "center" });
-    doc.text(["Mengetahui", "Pakuwon"], width - 45, end + 12, { align: "center" });
-    doc.text(project.supervisor.toUpperCase(), width - 45, end + 38, { align: "center" });
+    doc.text("Kontraktor", MARGIN + 32, end + 12, { align: "center" });
+    doc.text("(.......................................)", MARGIN + 32, end + 38, { align: "center" });
+    doc.text(["Mengetahui", "Pakuwon"], width - MARGIN - 32, end + 12, { align: "center" });
+    doc.text(project.supervisor.toUpperCase(), width - MARGIN - 32, end + 38, { align: "center" });
   });
 
-  const stamp = new Date().toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" });
-  const pages = doc.getNumberOfPages();
-  for (let n = 1; n <= pages; n++) {
-    doc.setPage(n);
-    doc.setFont("helvetica", "normal").setFontSize(8);
-    doc.text(`Diexport pada ${stamp}`, 14, height - 8);
-    doc.text(`Halaman ${n} dari ${pages}`, width - 14, height - 8, { align: "right" });
-  }
+  pdfFooter(doc);
   doc.save(`rekap-sewa-${project.spkNumber.replace(/[^\w-]+/g, "_")}.pdf`);
 }
