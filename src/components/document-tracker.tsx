@@ -200,8 +200,6 @@ export function DocumentTracker({
       <Sidebar
         user={user}
         active="documents"
-        onPeople={() => setModal({ kind: "people" })}
-        onTypes={() => setModal({ kind: "types" })}
       />
 
       {/* ── MAIN ── */}

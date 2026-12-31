@@ -6,20 +6,9 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { initials } from "@/lib/format";
 
-const navButton: React.CSSProperties = {
-  width: "100%",
-  background: "transparent",
-  border: "none",
-  textAlign: "left",
-  font: "inherit",
-  cursor: "pointer",
-};
-
-export function Sidebar({ user, active, onPeople, onTypes }: {
+export function Sidebar({ user, active }: {
   user: { name: string; role: string };
-  active: "documents" | "materials" | "rentals";
-  onPeople?: () => void;
-  onTypes?: () => void;
+  active: "documents" | "materials" | "rentals" | "contacts" | "types";
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -80,20 +69,20 @@ export function Sidebar({ user, active, onPeople, onTypes }: {
           <div className="nav-section-label" style={{ marginTop: 12 }}>
             Pengaturan
           </div>
-          <button className="nav-item" style={navButton} onClick={onPeople ?? (() => router.push("/?open=people"))}>
+          <Link className={`nav-item ${active === "contacts" ? "active" : ""}`} href="/master?tab=contacts">
             <svg className="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
               <circle cx="8" cy="5" r="2.5" />
               <path d="M2.5 13.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
             </svg>
             Kelola Kontak
-          </button>
-          <button className="nav-item" style={navButton} onClick={onTypes ?? (() => router.push("/?open=types"))}>
+          </Link>
+          <Link className={`nav-item ${active === "types" ? "active" : ""}`} href="/master?tab=types">
             <svg className="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M2 2h12v12H2z" />
               <path d="M5 6h6M5 9h4" />
             </svg>
             Jenis Dokumen
-          </button>
+          </Link>
           {isAdmin && (
             <Link className="nav-item" href="/users">
               <svg className="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">

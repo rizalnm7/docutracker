@@ -218,6 +218,9 @@ export async function createDocType(input: unknown) {
 export async function deleteDocType(id: string) {
   return run(async () => {
     await requireAdmin();
+    const typeId = z.uuid().parse(id);
+    const [used] = await db.select({ id: documents.id }).from(documents).where(eq(documents.documentTypeId, typeId)).limit(1);
+    if (used) throw new AuthError("Jenis ini masih dipakai dokumen, jadi tidak bisa dihapus.");
     await db.delete(documentTypes).where(eq(documentTypes.id, z.uuid().parse(id)));
     revalidatePath("/");
   });
@@ -255,5 +258,23 @@ export async function deleteHistory(id: string) {
       await syncCurrent(tx, row.documentId);
     });
     revalidatePath("/");
+  });
+}
+
+export async function updatePerson(id: string, input: unknown) {
+  return run(async () => {
+    await requireUser();
+    const v = personInput.parse(input);
+    await db.update(people).set({ ...v, updatedAt: new Date() }).where(eq(people.id, z.uuid().parse(id)));
+    revalidatePath("/", "layout");
+  });
+}
+
+export async function updateDocType(id: string, input: unknown) {
+  return run(async () => {
+    await requireUser();
+    const v = docTypeInput.parse(input);
+    await db.update(documentTypes).set(v).where(eq(documentTypes.id, z.uuid().parse(id)));
+    revalidatePath("/", "layout");
   });
 }

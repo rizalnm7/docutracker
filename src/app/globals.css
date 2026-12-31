@@ -629,3 +629,17 @@ thead th.sortable:hover { background: var(--bg); color: var(--text); }
   .rent-times { grid-template-columns: 1fr 1fr; }
   .po-body > .po-recap.rent-recap { display: none; }
 }
+
+/* Halaman Kontak & Jenis Dokumen */
+.rent-style { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rent-style th, .rent-style td { padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface); text-align: left; }
+.rent-style th { background: var(--bg); }
+.rent-style td:last-child { white-space: nowrap; text-align: right; }
+@media (max-width: 768px) {
+  .table-container table.rent-style { min-width: 0; display: block; }
+  .rent-style thead { display: none; }
+  .rent-style tbody, .rent-style tr, .rent-style td { display: block; }
+  .rent-style tr { margin: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 6px 0; }
+  .rent-style td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 4px 14px; }
+  .rent-style td::before { content: attr(data-label); color: var(--text-3); }
+}
