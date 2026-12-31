@@ -54,6 +54,8 @@ export async function exportRecapPDF(order: Order, list: Delivery[]) {
   const names = new Set(order.items.map((i) => i.name));
 
   let end = 0;
+  // Lebar kolom surat jalan selalu sama: ruang sisa halaman dibagi 6, berapa pun isinya.
+  const sjWidth = (width - MARGIN * 2 - 126) / 6;
   // Maksimal 6 surat jalan per halaman; lebar kolomnya dibagi rata agar tabel selalu selebar margin.
   for (let start = 0; start === 0 || start < list.length; start += 6) {
     if (start) doc.addPage();
@@ -62,6 +64,7 @@ export async function exportRecapPDF(order: Order, list: Delivery[]) {
     const top = pdfHeader(doc, ["REKAPITULASI SURAT JALAN"], info(order).map(([k, v]) => [k.toUpperCase(), v]));
     autoTable(doc, {
       startY: top,
+      tableWidth: count ? 126 + count * sjWidth : "auto",
       margin: { top: MARGIN, left: MARGIN, right: MARGIN, bottom: MARGIN + 6 },
       theme: "grid",
       tableLineColor: 185,
@@ -73,7 +76,7 @@ export async function exportRecapPDF(order: Order, list: Delivery[]) {
       columnStyles: {
         0: { halign: "left", cellWidth: count ? 46 : "auto" }, 1: { halign: "center", cellWidth: 14 },
         2: { cellWidth: 22 }, 3: { cellWidth: 22 }, 4: { cellWidth: 22 },
-        ...Object.fromEntries(Array.from({ length: count }, (_, n) => [5 + n, { cellWidth: (width - MARGIN * 2 - 126) / count }])),
+        ...Object.fromEntries(Array.from({ length: count }, (_, n) => [5 + n, { cellWidth: sjWidth }])),
       },
       didParseCell: (data) => {
         if (data.section !== "body") return;
@@ -87,10 +90,15 @@ export async function exportRecapPDF(order: Order, list: Delivery[]) {
         }
       },
       didDrawCell: (data) => {
-        if (data.section !== "body" || !names.has(String((data.row.raw as string[])[0]))) return;
-        // Garis tebal hanya sebagai pembeda antar item.
-        const { x, y, width: w } = data.cell;
-        doc.setDrawColor(60).setLineWidth(0.5).line(x, y, x + w, y);
+        if (data.section === "foot") return;
+        const { x, y, width: w, height: h } = data.cell;
+        doc.setDrawColor(60).setLineWidth(0.6);
+        // Pembatas tebal antara kolom Sisa dan rekap surat jalan.
+        if (data.column.index === 4 && count) doc.line(x + w, y, x + w, y + h);
+        // Garis tebal pembeda antar item.
+        if (data.section === "body" && names.has(String((data.row.raw as string[])[0]))) {
+          doc.setLineWidth(0.5).line(x, y, x + w, y);
+        }
       },
       didDrawPage: (data) => { end = data.cursor?.y ?? end; },
     });
